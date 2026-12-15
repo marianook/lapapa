@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import AdSpace from '../../components/AdSpace.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import OpinionCard from '../../components/OpinionCard.astro';
 import MostRead from '../../components/MostRead.astro';
@@ -49,7 +50,7 @@ const isOpinion = category.slug === 'opinion';
           </div>
           {/* Paginación: se activa cuando se conecte el CMS */}
         </section>
-        <aside><div class="sticky"><MostRead /><div class="ad-slot ad-box" aria-label="Publicidad">Publicidad</div></div></aside>
+        <aside><div class="sticky"><MostRead /><AdSpace format="caja" /></div></aside>
       </div>
     </>
   )}
@@ -71,7 +72,6 @@ const isOpinion = category.slug === 'opinion';
   .list-title { font-size: 1.05rem; font-weight: 800; text-transform: uppercase; padding-bottom: 12px; border-bottom: 2px solid var(--text); margin-bottom: 4px; }
   .list > :global(*) { padding-block: 18px; border-bottom: 1px solid var(--border); }
   .sticky { display: grid; gap: 24px; }
-  .ad-box { height: 250px; }
   .empty { color: var(--text-soft); padding-block: 24px; }
 
   .opinion-list { background: var(--navy-900); }

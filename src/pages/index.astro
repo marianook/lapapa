@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import AdSpace from '../components/AdSpace.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import SectionHead from '../components/SectionHead.astro';
 import MostRead from '../components/MostRead.astro';
@@ -59,7 +60,7 @@ const jsonLd = {
     </aside>
   </section>
 
-  <div class="container"><div class="ad-slot ad-leader" aria-label="Publicidad">Publicidad</div></div>
+  <div class="container"><AdSpace format="banner" class="sp-top" /></div>
 
   <!-- Política -->
   <section class="container section" aria-labelledby="s-politica">
@@ -91,7 +92,7 @@ const jsonLd = {
     <aside class="side section">
       <div class="sticky">
         <MostRead />
-        <div class="ad-slot ad-box" aria-label="Publicidad">Publicidad</div>
+        <AdSpace format="caja" />
       </div>
     </aside>
   </div>
@@ -160,8 +161,7 @@ const jsonLd = {
   .timeline a:hover .headline { color: var(--accent); }
   .latest-all { margin-top: 18px; height: 46px; }
 
-  .ad-leader { height: 100px; margin-block: 8px; }
-  .ad-box { height: 250px; }
+  :global(.sp-top) { margin-block: 8px; }
 
   .stack, .politica, .cols-2, .cols-3, .cols-4 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .stack > :global(* + *), .cols-3 > :global(* + *), .cols-4 > :global(* + *) { padding-top: 18px; border-top: 1px solid var(--border); }
@@ -198,7 +198,6 @@ const jsonLd = {
     .top-secondary, .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .politica { grid-template-columns: 1.25fr 1fr; }
     .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 4vw, 56px); }
-    .ad-leader { height: 110px; }
   }
 
   /* ===== 1024 px: escritorio ===== */

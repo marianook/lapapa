@@ -1,0 +1,40 @@
+---
+/**
+ * Espacio publicitario reservado.
+ * Ocupa siempre su lugar (la página no "salta" cuando carga el aviso).
+ * Los nombres de clase evitan las palabras que los bloqueadores de anuncios
+ * esconden automáticamente, para que el espacio se vea al revisar el diseño.
+ * Cuando se conecte Google AdSense o los avisos propios, el código va en el <slot />.
+ */
+interface Props {
+  /** banner: ancho completo · caja: 300×250 · nota: dentro del texto */
+  format?: 'banner' | 'caja' | 'nota';
+  class?: string;
+}
+const { format = 'banner', class: cls } = Astro.props;
+const sizes = { banner: '320×100 · 728×90', caja: '300×250', nota: '300×250 · 728×90' };
+---
+<div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial">
+  <slot>
+    <span class="esp-label">Publicidad</span>
+    <span class="esp-size">{sizes[format]}</span>
+  </slot>
+</div>
+
+<style>
+  .esp {
+    display: grid; place-content: center; justify-items: center; gap: 4px;
+    background: var(--bg-soft); border: 1px dashed var(--gray-300); border-radius: var(--radius);
+    color: var(--text-faint); text-align: center;
+  }
+  :global([data-theme='dark']) .esp { border-color: var(--border); }
+  .esp-label { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .esp-size { font-size: .68rem; opacity: .75; }
+  .esp--banner { min-height: 100px; }
+  .esp--caja { min-height: 250px; }
+  .esp--nota { min-height: 250px; }
+  @media (min-width: 768px) {
+    .esp--banner { min-height: 110px; }
+    .esp--nota { min-height: 120px; }
+  }
+</style>

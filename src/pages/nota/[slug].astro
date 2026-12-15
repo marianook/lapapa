@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import AdSpace from '../../components/AdSpace.astro';
 import Media from '../../components/Media.astro';
 import ShareBar from '../../components/ShareBar.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
@@ -81,7 +82,7 @@ const jsonLd = {
           )}
         </div>
 
-        <div class="ad-slot ad-inline" aria-label="Publicidad">Publicidad</div>
+        <AdSpace format="nota" class="sp-inline" />
 
         {article.tags.length > 0 && (
           <div class="tags">
@@ -110,7 +111,7 @@ const jsonLd = {
       <aside class="note-side">
         <div class="sticky">
           <MostRead />
-          <div class="ad-slot ad-box" aria-label="Publicidad">Publicidad</div>
+          <AdSpace format="caja" class="sp-side" />
         </div>
       </aside>
     </div>
@@ -189,8 +190,8 @@ const jsonLd = {
   :global([data-fs='1']) .prose { --fs: 1.2rem; }
   :global([data-fs='2']) .prose { --fs: 1.35rem; }
 
-  .ad-inline { height: 100px; margin: 8px 0 28px; }
-  .ad-box { height: 250px; margin-top: 24px; }
+  :global(.sp-inline) { margin: 8px 0 28px; }
+  :global(.sp-side) { margin-top: 24px; }
 
   .tags { display: flex; flex-direction: column; gap: 10px; }
   .tags-label { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
@@ -252,7 +253,7 @@ const jsonLd = {
   /* ===== 768 px ===== */
   @media (min-width: 768px) {
     .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .ad-inline { height: 120px; margin-bottom: 32px; }
+    :global(.sp-inline) { margin-bottom: 32px; }
   }
 
   /* ===== 1024 px: aparece la columna lateral ===== */
