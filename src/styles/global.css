@@ -157,7 +157,7 @@ a:hover .headline-link, .headline-link:hover { background-size: 100% 2px; }
 .btn--ghost:hover { background: var(--bg-muted); }
 
 .icon-btn {
-  display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
   background: transparent; border: 0; color: var(--text); transition: background .15s;
 }
 .icon-btn:hover { background: var(--bg-muted); }

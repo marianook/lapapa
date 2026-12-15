@@ -1,0 +1,86 @@
+---
+/**
+ * Fila deslizable horizontal (mobile first).
+ * - En el celular se desliza con el dedo; un sombreado en el borde avisa que hay más.
+ * - Con mouse aparecen flechas para avanzar y retroceder.
+ * - Lleva a la vista el elemento activo (aria-current) al cargar.
+ */
+import Icon from './Icon.astro';
+interface Props { label?: string; class?: string; }
+const { label = 'elementos', class: cls } = Astro.props;
+---
+<div class:list={['hs', cls]} data-hs data-start="true" data-end="true">
+  <button type="button" class="hs-btn hs-prev" data-hs-prev tabindex="-1" aria-label={`Ver ${label} anteriores`}>
+    <Icon name="chevron" size={16} class="flip" />
+  </button>
+  <div class="hs-track" data-hs-track>
+    <slot />
+  </div>
+  <button type="button" class="hs-btn hs-next" data-hs-next tabindex="-1" aria-label={`Ver más ${label}`}>
+    <Icon name="chevron" size={16} />
+  </button>
+</div>
+
+<style>
+  .hs { position: relative; min-width: 0; flex: 1 1 auto; }
+  .hs-track {
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+  }
+  .hs-track::-webkit-scrollbar { display: none; }
+  .hs-track > :global(ul) { display: flex; gap: 6px; width: max-content; list-style: none; margin: 0; padding: 4px 0; }
+  .hs-track > :global(ul > li) { scroll-snap-align: start; flex: none; }
+
+  /* Sombreado en los bordes cuando hay contenido oculto */
+  .hs::before, .hs::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 40px; z-index: 1; pointer-events: none;
+    transition: opacity .2s;
+  }
+  .hs::before { left: 0; background: linear-gradient(90deg, var(--hs-bg, var(--bg)) 20%, transparent); }
+  .hs::after { right: 0; background: linear-gradient(270deg, var(--hs-bg, var(--bg)) 20%, transparent); }
+  .hs[data-start='true']::before, .hs[data-end='true']::after { opacity: 0; }
+
+  /* Flechas */
+  .hs-btn {
+    position: absolute; top: 50%; z-index: 2; display: grid; place-items: center;
+    width: 30px; height: 30px; margin-top: -15px; padding: 0; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    box-shadow: var(--shadow); transition: opacity .2s, transform .15s;
+  }
+  .hs-btn:active { transform: scale(.92); }
+  .hs-prev { left: 0; }
+  .hs-next { right: 0; }
+  .hs[data-start='true'] .hs-prev, .hs[data-end='true'] .hs-next { opacity: 0; pointer-events: none; }
+  .hs-btn :global(.flip) { transform: rotate(180deg); }
+
+  /* En pantallas táctiles alcanza con el sombreado y una flecha chica como pista */
+  @media (pointer: coarse) {
+    .hs-prev { display: none; }
+    .hs-next { width: 26px; height: 26px; margin-top: -13px; box-shadow: none; pointer-events: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-hs]').forEach((hs) => {
+    const track = hs.querySelector<HTMLElement>('[data-hs-track]')!;
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      hs.dataset.start = String(track.scrollLeft <= 2);
+      hs.dataset.end = String(track.scrollLeft >= max - 2);
+    };
+    const step = (dir: number) => track.scrollBy({ left: dir * track.clientWidth * 0.75, behavior: 'smooth' });
+    hs.querySelector('[data-hs-prev]')?.addEventListener('click', () => step(-1));
+    hs.querySelector('[data-hs-next]')?.addEventListener('click', () => step(1));
+    track.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(track);
+
+    // Llevar a la vista el elemento activo, sin mover la página
+    const active = track.querySelector<HTMLElement>('[aria-current="page"]');
+    if (active) {
+      const t = track.getBoundingClientRect();
+      const a = active.getBoundingClientRect();
+      track.scrollLeft += a.left - t.left - (t.width - a.width) / 2;
+    }
+    update();
+  });
+</script>

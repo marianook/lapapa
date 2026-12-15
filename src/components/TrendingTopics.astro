@@ -1,33 +1,42 @@
 ---
 import { getTrendingTopics } from '../lib/news';
+import HScroll from './HScroll.astro';
 const topics = getTrendingTopics(10);
 ---
 {topics.length > 0 && (
-  <nav class="trending" aria-label="Temas del día">
+  <nav class="trending" aria-labelledby="trending-label">
     <div class="container trending-in">
-      <span class="trending-label">Temas del día</span>
-      <ul>
-        {topics.map((t) => <li><a href={`/tema/${t.slug}`}>{t.name}</a></li>)}
-      </ul>
+      <span class="trending-label" id="trending-label">Temas <span class="long">del día</span></span>
+      <HScroll label="temas">
+        <ul>
+          {topics.map((t) => <li><a href={`/tema/${t.slug}`}>{t.name}</a></li>)}
+        </ul>
+      </HScroll>
     </div>
   </nav>
 )}
 
 <style>
+  /* Base: celular */
   .trending { border-bottom: 1px solid var(--border); }
-  .trending-in { display: flex; align-items: center; gap: 14px; height: 48px; }
-  .trending-label { flex: none; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
-  ul {
-    display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none;
-    mask-image: linear-gradient(90deg, #000 90%, transparent);
+  .trending-in { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+  .trending-label {
+    flex: none; display: flex; flex-direction: column; line-height: 1.05;
+    font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent);
   }
-  ul::-webkit-scrollbar { display: none; }
+  .long { color: var(--text-faint); }
   a {
-    display: block; white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700;
-    background: var(--bg-muted); transition: background .15s, color .15s;
+    display: flex; align-items: center; min-height: 40px; white-space: nowrap; padding: 0 14px; border-radius: 999px;
+    font-size: .82rem; font-weight: 700; background: var(--bg-muted); transition: background .15s, color .15s;
   }
   a::before { content: '#'; color: var(--accent); margin-right: 2px; }
-  a:hover { background: var(--accent); color: var(--on-accent); }
-  a:hover::before { color: inherit; }
-  @media (max-width: 560px) { .trending-label { display: none; } }
+  a:hover, a:focus-visible { background: var(--accent); color: var(--on-accent); }
+  a:hover::before, a:focus-visible::before { color: inherit; }
+
+  /* Pantallas más grandes */
+  @media (min-width: 600px) {
+    .trending-in { gap: 16px; }
+    .trending-label { flex-direction: row; gap: 4px; font-size: .72rem; color: var(--text-faint); }
+    a { min-height: 34px; font-size: .8rem; }
+  }
 </style>

@@ -3,6 +3,7 @@ import { getCategories } from '../lib/news';
 import { site } from '../lib/site';
 import { todayLong } from '../lib/format';
 import Icon from './Icon.astro';
+import HScroll from './HScroll.astro';
 
 interface Props { current?: string; }
 const { current } = Astro.props;
@@ -60,12 +61,14 @@ const path = Astro.url.pathname;
     <a href="/" class="navbar-icon" aria-label="Inicio" tabindex="-1">
       <img src="/brand/lapapa-icon.svg" alt="" width="73" height="105" />
     </a>
-    <ul class="nav-list" data-nav-scroll>
-      <li><a href="/" aria-current={path === '/' ? 'page' : undefined}>Inicio</a></li>
-      {cats.map((c) => (
-        <li><a href={`/seccion/${c.slug}`} aria-current={current === c.slug ? 'page' : undefined}>{c.name}</a></li>
-      ))}
-    </ul>
+    <HScroll label="secciones" class="nav-scroll">
+      <ul class="nav-list">
+        <li><a href="/" aria-current={path === '/' ? 'page' : undefined}>Inicio</a></li>
+        {cats.map((c) => (
+          <li><a href={`/seccion/${c.slug}`} aria-current={current === c.slug ? 'page' : undefined}>{c.name}</a></li>
+        ))}
+      </ul>
+    </HScroll>
     <button class="icon-btn navbar-search" type="button" data-search-open aria-label="Buscar">
       <Icon name="search" size={19} />
     </button>
@@ -140,38 +143,31 @@ const path = Astro.url.pathname;
 
   .show-mobile { display: none; }
 
-  /* Barra de secciones (sticky) */
+  /* Barra de secciones (sticky) — base: celular */
   .navbar {
-    position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 97%, transparent);
-    backdrop-filter: saturate(1.6) blur(12px); -webkit-backdrop-filter: saturate(1.6) blur(12px);
+    --hs-bg: var(--bg);
+    position: sticky; top: 0; z-index: 40; background: var(--bg);
     border-block: 1px solid var(--border); transition: box-shadow .2s;
   }
   .navbar.is-stuck { box-shadow: var(--shadow); }
-  .navbar-in { display: flex; align-items: center; gap: 8px; height: 52px; }
+  .navbar-in { display: flex; align-items: center; gap: 6px; min-height: 52px; }
   .navbar-icon { width: 0; overflow: hidden; opacity: 0; transition: width .25s ease, opacity .2s; flex: none; }
-  .navbar-icon img { height: 34px; width: auto; }
-  .navbar.is-stuck .navbar-icon { width: 30px; opacity: 1; margin-right: 6px; }
-  .nav-list {
-    display: flex; gap: 2px; list-style: none; margin: 0 auto; padding: 0; overflow-x: auto; scrollbar-width: none;
-    scroll-snap-type: x proximity; mask-image: linear-gradient(90deg, #000 92%, transparent);
-  }
-  .nav-list::-webkit-scrollbar { display: none; }
+  .navbar-icon img { height: 32px; width: auto; }
+  .navbar.is-stuck .navbar-icon { width: 28px; opacity: 1; margin-right: 4px; }
   .nav-list a {
-    position: relative; display: block; padding: 8px 14px; font-size: .86rem; font-weight: 700; white-space: nowrap;
-    border-radius: 999px; color: var(--text); transition: background .15s, color .15s; scroll-snap-align: start;
+    display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px;
+    font-size: .86rem; font-weight: 700; white-space: nowrap; color: var(--text); transition: background .15s, color .15s;
   }
   .nav-list a:hover { background: var(--bg-muted); }
   .nav-list a[aria-current='page'] { background: var(--accent); color: var(--on-accent); }
-  .navbar-search { opacity: 0; pointer-events: none; transition: opacity .2s; }
-  .navbar.is-stuck .navbar-search { opacity: 1; pointer-events: auto; }
+  .navbar-search { display: none; }
 
+  /* Escritorio: el menú entra completo y centrado */
   @media (min-width: 1024px) {
-    .nav-list { mask-image: none; justify-content: center; }
+    :global(.nav-scroll) .nav-list { margin-inline: auto; }
+    .navbar-search { display: inline-grid; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .navbar.is-stuck .navbar-search { opacity: 1; pointer-events: auto; }
     [data-drawer-open] { display: none; }
-  }
-  @media (max-width: 1023px) {
-    .nav-list { margin: 0; }
-    .navbar-search { display: none; }
   }
   @media (max-width: 720px) {
     .topbar-date, .topbar-social { display: none; }
@@ -181,8 +177,6 @@ const path = Astro.url.pathname;
     .masthead-in { padding-block: 8px; }
     .logo-main { width: 76px; }
     .logo-tag { display: none; }
-    .navbar-in { height: 48px; }
-    .nav-list a { padding: 7px 12px; font-size: .82rem; }
   }
 
   /* Drawer */
@@ -240,8 +234,6 @@ const path = Astro.url.pathname;
     sentinel.style.height = '1px';
     navbar.before(sentinel);
     new IntersectionObserver(([e]) => navbar.classList.toggle('is-stuck', !e.isIntersecting)).observe(sentinel);
-    // Llevar la sección activa a la vista en mobile
-    navbar.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
 
   // Paneles modales (drawer y búsqueda)
