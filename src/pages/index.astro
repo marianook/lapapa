@@ -1,0 +1,200 @@
+---
+import Base from '../layouts/Base.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import SectionHead from '../components/SectionHead.astro';
+import MostRead from '../components/MostRead.astro';
+import Newsletter from '../components/Newsletter.astro';
+import OpinionCard from '../components/OpinionCard.astro';
+import { formatTime } from '../lib/format';
+import { getFeatured, getLatest, getByCategory, getOpinion } from '../lib/news';
+import { site } from '../lib/site';
+
+const featured = getFeatured();
+const [hero, ...secondary] = featured;
+const top = secondary.slice(0, 3);
+const shown = [hero, ...top].map((a) => a.slug);
+const latest = getLatest(7, shown);
+
+const politica = getByCategory('politica').filter((a) => a.slug !== hero.slug).slice(0, 4);
+const economia = getByCategory('economia').filter((a) => !shown.includes(a.slug)).slice(0, 3);
+const sociedad = getByCategory('sociedad').filter((a) => !shown.includes(a.slug)).slice(0, 3);
+const deportes = getByCategory('deportes').filter((a) => !shown.includes(a.slug)).slice(0, 3);
+const policiales = getByCategory('policiales', 3);
+const cultura = getByCategory('cultura', 3);
+const opinion = getOpinion(3);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsMediaOrganization',
+  name: site.name,
+  url: site.url,
+  logo: `${site.url}/brand/lapapa-main.svg`,
+};
+---
+<Base jsonLd={jsonLd}>
+  <h1 class="visually-hidden">{site.name}: noticias de Tucumán</h1>
+
+  <!-- Portada -->
+  <section class="container section top">
+    <div class="top-main">
+      <ArticleCard article={hero} variant="hero" eager headingLevel={2} />
+      <div class="top-secondary">
+        {top.map((a) => <ArticleCard article={a} variant="standard" mobileRow />)}
+      </div>
+    </div>
+
+    <aside class="latest" aria-labelledby="latest-title">
+      <h2 id="latest-title" class="latest-title"><span class="live"></span>Lo último</h2>
+      <ol class="timeline">
+        {latest.map((a) => (
+          <li>
+            <a href={`/nota/${a.slug}`}>
+              <time datetime={a.date}>{formatTime(a.date)}</time>
+              <span class="headline">{a.title}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <a href="/buscar" class="btn btn--ghost latest-all">Ver todas las noticias</a>
+    </aside>
+  </section>
+
+  <div class="container"><div class="ad-slot ad-leader" aria-label="Publicidad">Publicidad</div></div>
+
+  <!-- Política -->
+  <section class="container section" aria-labelledby="s-politica">
+    <SectionHead title="Política" href="/seccion/politica" id="s-politica" />
+    <div class="grid politica">
+      <ArticleCard article={politica[0]} variant="large" />
+      <div class="stack">
+        {politica.slice(1).map((a) => <ArticleCard article={a} variant="horizontal" showCategory={false} />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- Economía + Sociedad con barra lateral -->
+  <div class="container with-aside">
+    <div>
+      <section class="section" aria-labelledby="s-economia">
+        <SectionHead title="Economía" href="/seccion/economia" id="s-economia" />
+        <div class="grid cols-3">
+          {economia.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
+        </div>
+      </section>
+      <section class="section" aria-labelledby="s-sociedad">
+        <SectionHead title="Sociedad" href="/seccion/sociedad" id="s-sociedad" />
+        <div class="grid cols-3">
+          {sociedad.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
+        </div>
+      </section>
+    </div>
+    <aside class="side section">
+      <div class="sticky">
+        <MostRead />
+        <div class="ad-slot ad-box" aria-label="Publicidad">Publicidad</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Opinión -->
+  <section class="opinion section" aria-labelledby="s-opinion">
+    <div class="container">
+      <div class="section-head on-dark">
+        <h2 class="section-title" id="s-opinion">Opinión</h2>
+        <a class="section-more" href="/seccion/opinion">Ver todas</a>
+      </div>
+      <div class="grid cols-3">
+        {opinion.map((a) => <OpinionCard article={a} />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- Deportes -->
+  <section class="container section" aria-labelledby="s-deportes">
+    <SectionHead title="Deportes" href="/seccion/deportes" id="s-deportes" />
+    <div class="grid cols-3">
+      {deportes.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
+    </div>
+  </section>
+
+  <!-- Policiales y Cultura -->
+  <div class="container grid cols-2 duo">
+    <section class="section" aria-labelledby="s-policiales">
+      <SectionHead title="Policiales" href="/seccion/policiales" id="s-policiales" />
+      <div class="stack">
+        <ArticleCard article={policiales[0]} variant="horizontal" showCategory={false} showExcerpt />
+        {policiales.slice(1).map((a) => <ArticleCard article={a} variant="compact" showCategory={false} />)}
+      </div>
+    </section>
+    <section class="section" aria-labelledby="s-cultura">
+      <SectionHead title="Cultura" href="/seccion/cultura" id="s-cultura" />
+      <div class="stack">
+        <ArticleCard article={cultura[0]} variant="horizontal" showCategory={false} showExcerpt />
+        {cultura.slice(1).map((a) => <ArticleCard article={a} variant="compact" showCategory={false} />)}
+      </div>
+    </section>
+  </div>
+
+  <div class="container section"><Newsletter /></div>
+</Base>
+
+<style>
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: clamp(24px, 3vw, 40px); padding-top: 28px; }
+  .top-main { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+  .top-secondary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 28px; border-top: 1px solid var(--border); }
+
+  .latest { border-left: 1px solid var(--border); padding-left: clamp(20px, 2.5vw, 32px); display: flex; flex-direction: column; }
+  .latest-title { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 800; text-transform: uppercase; padding-bottom: 12px; border-bottom: 2px solid var(--text); }
+  .live { width: 10px; height: 10px; border-radius: 50%; background: var(--red-600); box-shadow: 0 0 0 0 rgb(227 30 38 / .5); animation: ring 1.8s infinite; }
+  @keyframes ring { 70% { box-shadow: 0 0 0 9px rgb(227 30 38 / 0); } 100% { box-shadow: 0 0 0 0 rgb(227 30 38 / 0); } }
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline li { position: relative; padding-left: 20px; }
+  .timeline li::before { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 1px; background: var(--border); }
+  .timeline li::after { content: ''; position: absolute; left: 0; top: 21px; width: 7px; height: 7px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+  .timeline a { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .timeline time { font-size: .75rem; font-weight: 800; color: var(--accent); }
+  .timeline .headline { font-size: .95rem; line-height: 1.32; font-weight: 700; }
+  .timeline a:hover .headline { color: var(--accent); }
+  .latest-all { margin-top: 18px; }
+
+  .ad-leader { height: 110px; margin-block: 8px; }
+  .ad-box { height: 250px; margin-top: 24px; }
+
+  .politica { grid-template-columns: 1.25fr 1fr; align-items: start; }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+  .stack > :global(* + *) { padding-top: 20px; border-top: 1px solid var(--border); }
+
+  .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .duo { column-gap: clamp(24px, 4vw, 56px); }
+
+  .with-aside { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: clamp(24px, 3vw, 40px); }
+  .sticky { position: sticky; top: 72px; }
+
+  .opinion { background: var(--navy-900); color: #fff; margin-block: 24px; }
+  :global([data-theme='dark']) .opinion { background: var(--inverse-bg); }
+  .on-dark { border-color: rgb(255 255 255 / .85); }
+  .on-dark .section-more { color: #fff; }
+
+  @media (max-width: 1100px) {
+    .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1023px) {
+    .top, .with-aside { grid-template-columns: 1fr; }
+    .latest { border-left: 0; padding-left: 0; }
+    .side .sticky { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+    .ad-box { margin-top: 0; }
+  }
+  @media (max-width: 760px) {
+    .top { padding-top: 16px; }
+    .top-secondary, .cols-3, .politica, .cols-2 { grid-template-columns: 1fr; }
+    .top-secondary { gap: 20px; }
+    .top-secondary > :global(*), .cols-3 > :global(*) { padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .side .sticky { grid-template-columns: 1fr; }
+    .ad-leader { height: 90px; }
+  }
+  @media (max-width: 480px) {
+    .cols-4 { grid-template-columns: 1fr; }
+  }
+</style>

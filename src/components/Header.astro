@@ -1,0 +1,278 @@
+---
+import { getCategories } from '../lib/news';
+import { site } from '../lib/site';
+import { todayLong } from '../lib/format';
+import Icon from './Icon.astro';
+
+interface Props { current?: string; }
+const { current } = Astro.props;
+const cats = getCategories();
+const path = Astro.url.pathname;
+---
+<div class="topbar">
+  <div class="container topbar-in">
+    <p class="topbar-date">{todayLong()}</p>
+    <ul class="topbar-data" aria-label="Datos del día">
+      <li><Icon name="cloud" size={15} /> {site.city.replace('San Miguel de ', '')} <strong data-weather>31°</strong></li>
+      <li>Dólar oficial <strong data-fx="oficial">$1.065</strong></li>
+      <li>Dólar blue <strong data-fx="blue">$1.230</strong></li>
+    </ul>
+    <ul class="topbar-social" aria-label="Redes sociales">
+      {site.social.map((s) => (
+        <li><a href={s.url} aria-label={s.name} target="_blank" rel="noopener"><Icon name={s.icon} size={15} /></a></li>
+      ))}
+    </ul>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="container masthead-in">
+    <div class="masthead-left">
+      <button class="icon-btn" type="button" data-drawer-open aria-label="Abrir menú" aria-controls="drawer" aria-expanded="false">
+        <Icon name="menu" size={22} />
+      </button>
+      <button class="icon-btn hide-mobile" type="button" data-search-open aria-label="Buscar">
+        <Icon name="search" />
+      </button>
+    </div>
+
+    <a href="/" class="logo" aria-label={`${site.name} — Inicio`}>
+      <img class="logo-main logo-light" src="/brand/lapapa-main.svg" alt="" width="141" height="126" />
+      <img class="logo-main logo-dark" src="/brand/lapapa-main-white.svg" alt="" width="141" height="126" />
+      <span class="logo-tag">{site.tagline}</span>
+    </a>
+
+    <div class="masthead-right">
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Cambiar a modo oscuro">
+        <Icon name="moon" class="i-moon" />
+        <Icon name="sun" class="i-sun" />
+      </button>
+      <button class="icon-btn show-mobile" type="button" data-search-open aria-label="Buscar">
+        <Icon name="search" />
+      </button>
+      <a href="#newsletter" class="btn hide-mobile">Suscribite</a>
+    </div>
+  </div>
+</header>
+
+<nav class="navbar" aria-label="Secciones" data-navbar>
+  <div class="container navbar-in">
+    <a href="/" class="navbar-icon" aria-label="Inicio" tabindex="-1">
+      <img src="/brand/lapapa-icon.svg" alt="" width="73" height="105" />
+    </a>
+    <ul class="nav-list" data-nav-scroll>
+      <li><a href="/" aria-current={path === '/' ? 'page' : undefined}>Inicio</a></li>
+      {cats.map((c) => (
+        <li><a href={`/seccion/${c.slug}`} aria-current={current === c.slug ? 'page' : undefined}>{c.name}</a></li>
+      ))}
+    </ul>
+    <button class="icon-btn navbar-search" type="button" data-search-open aria-label="Buscar">
+      <Icon name="search" size={19} />
+    </button>
+  </div>
+</nav>
+
+<!-- Menú lateral (mobile) -->
+<div class="drawer" id="drawer" data-drawer hidden>
+  <div class="drawer-backdrop" data-drawer-close></div>
+  <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menú">
+    <div class="drawer-head">
+      <img src="/brand/lapapa-wordmark.svg" alt={site.name} width="100" height="70" class="logo-light" />
+      <img src="/brand/lapapa-wordmark-white.svg" alt={site.name} width="100" height="70" class="logo-dark" />
+      <button class="icon-btn" type="button" data-drawer-close aria-label="Cerrar menú"><Icon name="close" size={22} /></button>
+    </div>
+    <form class="drawer-search" action="/buscar" role="search">
+      <Icon name="search" size={18} />
+      <input type="search" name="q" placeholder="Buscar noticias…" aria-label="Buscar noticias" />
+    </form>
+    <ul class="drawer-nav">
+      <li><a href="/">Inicio <Icon name="chevron" size={18} /></a></li>
+      {cats.map((c) => (
+        <li><a href={`/seccion/${c.slug}`} aria-current={current === c.slug ? 'page' : undefined}>{c.name} <Icon name="chevron" size={18} /></a></li>
+      ))}
+    </ul>
+    <a href="#newsletter" class="btn drawer-cta" data-drawer-close>Recibí las noticias en tu mail</a>
+    <ul class="drawer-social">
+      {site.social.map((s) => (
+        <li><a href={s.url} aria-label={s.name} target="_blank" rel="noopener"><Icon name={s.icon} size={20} /></a></li>
+      ))}
+    </ul>
+  </div>
+</div>
+
+<!-- Buscador superpuesto -->
+<div class="search-overlay" data-search hidden>
+  <div class="search-backdrop" data-search-close></div>
+  <form class="search-box container" action="/buscar" role="search">
+    <Icon name="search" size={24} />
+    <input type="search" name="q" placeholder="¿Qué estás buscando?" aria-label="Buscar noticias" autocomplete="off" />
+    <button type="button" class="icon-btn" data-search-close aria-label="Cerrar búsqueda"><Icon name="close" size={22} /></button>
+  </form>
+</div>
+
+<style>
+  /* Barra superior */
+  .topbar { background: var(--inverse-bg); color: rgb(255 255 255 / .82); font-size: .75rem; font-weight: 500; }
+  .topbar-in { display: flex; align-items: center; gap: 24px; height: 34px; }
+  .topbar-date { white-space: nowrap; }
+  .topbar-data { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; white-space: nowrap; overflow: hidden; }
+  .topbar-data li { display: flex; align-items: center; gap: 6px; }
+  .topbar-data strong { color: #fff; font-weight: 700; }
+  .topbar-social { display: flex; gap: 2px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+  .topbar-social a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; transition: background .15s, color .15s; }
+  .topbar-social a:hover { background: rgb(255 255 255 / .12); color: #fff; }
+
+  /* Cabecera con logo */
+  .masthead { background: var(--bg); }
+  .masthead-in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-block: 14px; }
+  .masthead-left { display: flex; gap: 4px; }
+  .masthead-right { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+  .logo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .logo-main { width: 104px; height: auto; }
+  .logo-tag { font-size: .62rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--text-faint); }
+  .logo-dark { display: none; }
+  :global([data-theme='dark']) .logo-dark { display: block; }
+  :global([data-theme='dark']) .logo-light { display: none; }
+
+  :global(.i-sun) { display: none; }
+  :global([data-theme='dark'] .i-sun) { display: block; }
+  :global([data-theme='dark'] .i-moon) { display: none; }
+
+  .show-mobile { display: none; }
+
+  /* Barra de secciones (sticky) */
+  .navbar {
+    position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 97%, transparent);
+    backdrop-filter: saturate(1.6) blur(12px); -webkit-backdrop-filter: saturate(1.6) blur(12px);
+    border-block: 1px solid var(--border); transition: box-shadow .2s;
+  }
+  .navbar.is-stuck { box-shadow: var(--shadow); }
+  .navbar-in { display: flex; align-items: center; gap: 8px; height: 52px; }
+  .navbar-icon { width: 0; overflow: hidden; opacity: 0; transition: width .25s ease, opacity .2s; flex: none; }
+  .navbar-icon img { height: 34px; width: auto; }
+  .navbar.is-stuck .navbar-icon { width: 30px; opacity: 1; margin-right: 6px; }
+  .nav-list {
+    display: flex; gap: 2px; list-style: none; margin: 0 auto; padding: 0; overflow-x: auto; scrollbar-width: none;
+    scroll-snap-type: x proximity; mask-image: linear-gradient(90deg, #000 92%, transparent);
+  }
+  .nav-list::-webkit-scrollbar { display: none; }
+  .nav-list a {
+    position: relative; display: block; padding: 8px 14px; font-size: .86rem; font-weight: 700; white-space: nowrap;
+    border-radius: 999px; color: var(--text); transition: background .15s, color .15s; scroll-snap-align: start;
+  }
+  .nav-list a:hover { background: var(--bg-muted); }
+  .nav-list a[aria-current='page'] { background: var(--accent); color: var(--on-accent); }
+  .navbar-search { opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .navbar.is-stuck .navbar-search { opacity: 1; pointer-events: auto; }
+
+  @media (min-width: 1024px) {
+    .nav-list { mask-image: none; justify-content: center; }
+    [data-drawer-open] { display: none; }
+  }
+  @media (max-width: 1023px) {
+    .nav-list { margin: 0; }
+    .navbar-search { display: none; }
+  }
+  @media (max-width: 720px) {
+    .topbar-date, .topbar-social { display: none; }
+    .topbar-data { gap: 16px; }
+    .hide-mobile { display: none; }
+    .show-mobile { display: inline-grid; }
+    .masthead-in { padding-block: 8px; }
+    .logo-main { width: 76px; }
+    .logo-tag { display: none; }
+    .navbar-in { height: 48px; }
+    .nav-list a { padding: 7px 12px; font-size: .82rem; }
+  }
+
+  /* Drawer */
+  .drawer { position: fixed; inset: 0; z-index: 80; }
+  .drawer[hidden] { display: none; }
+  .drawer-backdrop { position: absolute; inset: 0; background: rgb(15 17 32 / .55); animation: fade .2s ease; }
+  .drawer-panel {
+    position: absolute; inset: 0 auto 0 0; width: min(86vw, 360px); background: var(--bg); padding: 16px 20px 28px;
+    display: flex; flex-direction: column; gap: 18px; overflow-y: auto; animation: slide .25s cubic-bezier(.2,.8,.2,1);
+  }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; }
+  .drawer-head img { width: 84px; height: auto; }
+  .drawer-search { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 46px; border-radius: 999px; background: var(--bg-muted); color: var(--text-faint); }
+  .drawer-search input { flex: 1; border: 0; background: none; font: inherit; color: var(--text); outline: none; min-width: 0; }
+  .drawer-nav { list-style: none; margin: 0; padding: 0; }
+  .drawer-nav a { display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; font-weight: 700; font-size: 1.05rem; border-bottom: 1px solid var(--border); }
+  .drawer-nav a[aria-current='page'] { color: var(--accent); }
+  .drawer-nav a :global(svg) { color: var(--text-faint); }
+  .drawer-cta { width: 100%; height: 46px; }
+  .drawer-social { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0; }
+  .drawer-social a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--bg-muted); }
+  @keyframes slide { from { transform: translateX(-100%); } }
+  @keyframes fade { from { opacity: 0; } }
+
+  /* Búsqueda */
+  .search-overlay { position: fixed; inset: 0; z-index: 90; }
+  .search-overlay[hidden] { display: none; }
+  .search-backdrop { position: absolute; inset: 0; background: rgb(15 17 32 / .6); backdrop-filter: blur(4px); animation: fade .2s; }
+  .search-box {
+    position: relative; margin-top: 12vh; display: flex; align-items: center; gap: 12px; max-width: 720px;
+    background: var(--bg); border-radius: var(--radius-l); padding: 10px 10px 10px 20px; box-shadow: var(--shadow-l);
+    color: var(--text-faint); animation: drop .25s cubic-bezier(.2,.8,.2,1);
+  }
+  .search-box input { flex: 1; min-width: 0; height: 48px; border: 0; background: none; font: inherit; font-size: 1.15rem; font-weight: 600; color: var(--text); outline: none; }
+  @keyframes drop { from { transform: translateY(-12px); opacity: 0; } }
+</style>
+
+<script>
+  // Tema claro/oscuro
+  const root = document.documentElement;
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+    const sync = () => btn.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+    sync();
+    btn.addEventListener('click', () => {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', root.dataset.theme);
+      sync();
+    });
+  });
+
+  // Barra de secciones "pegada"
+  const navbar = document.querySelector<HTMLElement>('[data-navbar]');
+  if (navbar) {
+    const sentinel = document.createElement('div');
+    sentinel.style.height = '1px';
+    navbar.before(sentinel);
+    new IntersectionObserver(([e]) => navbar.classList.toggle('is-stuck', !e.isIntersecting)).observe(sentinel);
+    // Llevar la sección activa a la vista en mobile
+    navbar.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+
+  // Paneles modales (drawer y búsqueda)
+  function modal(rootSel: string, openSel: string, closeSel: string, focusSel?: string) {
+    const el = document.querySelector<HTMLElement>(rootSel);
+    if (!el) return;
+    let opener: HTMLElement | null = null;
+    const open = (btn: HTMLElement) => {
+      opener = btn;
+      el.hidden = false;
+      document.body.style.overflow = 'hidden';
+      btn.setAttribute('aria-expanded', 'true');
+      (el.querySelector<HTMLElement>(focusSel ?? 'a, button, input'))?.focus();
+    };
+    const close = () => {
+      el.hidden = true;
+      document.body.style.overflow = '';
+      opener?.setAttribute('aria-expanded', 'false');
+      opener?.focus();
+    };
+    document.querySelectorAll<HTMLElement>(openSel).forEach((b) => b.addEventListener('click', () => open(b)));
+    el.querySelectorAll(closeSel).forEach((b) => b.addEventListener('click', close));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.hidden) close(); });
+  }
+  modal('[data-drawer]', '[data-drawer-open]', '[data-drawer-close]', 'input');
+  modal('[data-search]', '[data-search-open]', '[data-search-close]', 'input');
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(t.tagName)) {
+      e.preventDefault();
+      document.querySelector<HTMLElement>('[data-search-open]')?.click();
+    }
+  });
+</script>

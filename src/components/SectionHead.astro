@@ -1,0 +1,9 @@
+---
+import Icon from './Icon.astro';
+interface Props { title: string; href?: string; id?: string; as?: 'h1' | 'h2'; }
+const { title, href, id, as: Tag = 'h2' } = Astro.props;
+---
+<div class="section-head">
+  <Tag class="section-title" id={id}>{title}</Tag>
+  {href && <a class="section-more" href={href}>Ver más <Icon name="arrow" size={16} /><span class="visually-hidden"> de {title}</span></a>}
+</div>

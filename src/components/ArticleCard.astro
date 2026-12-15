@@ -1,0 +1,96 @@
+---
+import type { Article } from '../lib/types';
+import { getCategory } from '../lib/news';
+import Media from './Media.astro';
+import TimeAgo from './TimeAgo.astro';
+
+type Variant = 'hero' | 'large' | 'standard' | 'horizontal' | 'compact' | 'text';
+
+interface Props {
+  article: Article;
+  variant?: Variant;
+  showExcerpt?: boolean;
+  showCategory?: boolean;
+  eager?: boolean;
+  headingLevel?: 2 | 3 | 4;
+  /** En pantallas chicas se muestra como fila con miniatura. */
+  mobileRow?: boolean;
+}
+const { article, variant = 'standard', showExcerpt, showCategory = true, eager = false, headingLevel = 3, mobileRow = false } = Astro.props;
+const cat = getCategory(article.category);
+const href = `/nota/${article.slug}`;
+const H = `h${headingLevel}`;
+const excerpt = showExcerpt ?? (variant === 'hero' || variant === 'large');
+const hasImage = variant !== 'text';
+const ratio = variant === 'horizontal' || variant === 'compact' ? '4 / 3' : variant === 'hero' ? '16 / 9' : '3 / 2';
+---
+<article class:list={['card', `card--${variant}`, { 'card--mrow': mobileRow }]}>
+  <a href={href} class="card-link">
+    {hasImage && (
+      <Media image={article.image} seed={article.slug} ratio={ratio} eager={eager} label={variant === 'hero' || variant === 'large' ? cat?.name : undefined} class="card-media">
+        {article.breaking && variant !== 'compact' && <span class="badge-live">Último momento</span>}
+      </Media>
+    )}
+    <div class="card-body">
+      {(showCategory || article.kicker) && (
+        <span class="kicker">
+          {showCategory && cat ? cat.name : article.kicker}
+          {showCategory && article.kicker && variant !== 'compact' && <span class="kicker-sub">· {article.kicker}</span>}
+        </span>
+      )}
+      <H class="headline card-title"><span class="headline-link">{article.title}</span></H>
+      {excerpt && <p class="card-excerpt">{article.excerpt}</p>}
+      <p class="meta"><TimeAgo date={article.date} /></p>
+    </div>
+  </a>
+</article>
+
+<style>
+  .card { position: relative; min-width: 0; }
+  .card-link { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+  .card-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .kicker-sub { color: var(--text-faint); font-weight: 700; letter-spacing: .04em; }
+  .card-title { font-size: 1.08rem; }
+  .card-excerpt { color: var(--text-soft); font-size: .95rem; line-height: 1.55; }
+
+  .badge-live {
+    position: absolute; left: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+    background: var(--red-600); color: #fff; font-size: .65rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+    padding: 5px 9px; border-radius: 4px;
+  }
+  .badge-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+
+  /* Hero */
+  .card--hero .card-title { font-size: clamp(1.6rem, 3.6vw, 2.6rem); line-height: 1.08; letter-spacing: -.025em; }
+  .card--hero .card-excerpt { font-size: clamp(1rem, 1.4vw, 1.12rem); max-width: 62ch; }
+  .card--hero .card-link { gap: 18px; }
+  .card--hero .card-body { gap: 10px; }
+
+  /* Large */
+  .card--large .card-title { font-size: clamp(1.3rem, 2.2vw, 1.6rem); }
+
+  /* Horizontal: imagen a la izquierda */
+  .card--horizontal .card-link { flex-direction: row; align-items: flex-start; gap: 16px; }
+  .card--horizontal :global(.card-media) { flex: 0 0 42%; }
+  .card--horizontal .card-title { font-size: 1.05rem; }
+
+  /* Compacta: miniatura a la derecha */
+  .card--compact .card-link { flex-direction: row-reverse; align-items: flex-start; gap: 14px; justify-content: space-between; }
+  .card--compact :global(.card-media) { flex: 0 0 96px; border-radius: var(--radius-s); }
+  .card--compact .card-title { font-size: .98rem; line-height: 1.3; }
+
+  .card--text .card-title { font-size: 1rem; line-height: 1.32; }
+
+  .card-link:hover .card-title { color: var(--text); }
+  @media (max-width: 560px) {
+    .card--horizontal .card-link { flex-direction: row-reverse; }
+    .card--horizontal :global(.card-media) { flex-basis: 110px; border-radius: var(--radius-s); }
+    .card--horizontal .card-title { font-size: .98rem; }
+  }
+  @media (max-width: 760px) {
+    .card--mrow .card-link { flex-direction: row-reverse; align-items: flex-start; gap: 14px; }
+    .card--mrow :global(.card-media) { flex: 0 0 110px; border-radius: var(--radius-s); }
+    .card--mrow .card-title { font-size: .98rem; line-height: 1.3; }
+  }
+</style>

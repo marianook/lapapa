@@ -1,0 +1,53 @@
+---
+/**
+ * Imagen de una nota. Si la nota no trae imagen (contenido de demo),
+ * dibuja un placeholder con los colores de la marca, sin saltos de layout.
+ */
+import type { ArticleImage } from '../lib/types';
+
+interface Props {
+  image: ArticleImage;
+  seed: string;
+  ratio?: string;
+  label?: string;
+  eager?: boolean;
+  sizes?: string;
+  class?: string;
+}
+const { image, seed, ratio = '16 / 9', label, eager = false, sizes = '100vw', class: cls = '' } = Astro.props;
+
+let h = 0;
+for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+const palettes = [
+  ['#32364d', '#535367'],
+  ['#454a5e', '#32364d'],
+  ['#2a2d41', '#454a5e'],
+  ['#3a3e56', '#22253a'],
+];
+const [c1, c2] = palettes[h % palettes.length];
+const angle = 110 + (h % 70);
+const barX = 8 + (h % 55);
+const circleX = 55 + (h % 40);
+---
+<figure class:list={['media', cls]} style={`--ratio:${ratio}`}>
+  {image.src ? (
+    <img src={image.src} alt={image.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" sizes={sizes} fetchpriority={eager ? 'high' : 'auto'} />
+  ) : (
+    <div class="ph" role="img" aria-label={image.alt} style={`--c1:${c1};--c2:${c2};--a:${angle}deg;--bx:${barX}%;--cx:${circleX}%`}>
+      <span class="ph-bar"></span>
+      <span class="ph-circle"></span>
+      {label && <span class="ph-label">{label}</span>}
+    </div>
+  )}
+  <slot />
+</figure>
+
+<style>
+  .media { position: relative; margin: 0; aspect-ratio: var(--ratio); overflow: hidden; border-radius: var(--radius); background: var(--bg-muted); isolation: isolate; }
+  .media img, .ph { width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+  :global(a:hover) .media img, :global(a:hover) .ph { transform: scale(1.035); }
+  .ph { position: relative; background: linear-gradient(var(--a), var(--c1), var(--c2)); overflow: hidden; }
+  .ph-bar { position: absolute; left: var(--bx); top: -20%; width: 18%; height: 140%; background: linear-gradient(180deg, #c12026, #e31e26); transform: skewX(-14deg); opacity: .9; }
+  .ph-circle { position: absolute; left: var(--cx); top: 40%; width: 46%; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgb(255 255 255 / .12); }
+  .ph-label { position: absolute; right: 12px; bottom: 10px; font-size: .65rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgb(255 255 255 / .55); }
+</style>

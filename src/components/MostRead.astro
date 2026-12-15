@@ -1,0 +1,34 @@
+---
+import { getMostRead, getCategory } from '../lib/news';
+interface Props { limit?: number; }
+const items = getMostRead(Astro.props.limit ?? 5);
+---
+<section class="most-read" aria-labelledby="mr-title">
+  <h2 id="mr-title" class="mr-title">Lo más leído</h2>
+  <ol>
+    {items.map((a, i) => (
+      <li>
+        <a href={`/nota/${a.slug}`}>
+          <span class="n">{i + 1}</span>
+          <span class="t">
+            <span class="kicker">{getCategory(a.category)?.name}</span>
+            <span class="headline">{a.title}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .most-read { background: var(--bg-soft); border-radius: var(--radius-l); padding: 22px 22px 8px; }
+  .mr-title { font-size: 1.05rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; display: flex; gap: 10px; align-items: center; }
+  .mr-title::before { content: ''; width: 8px; height: 18px; background: var(--accent); border-radius: 2px; transform: skewX(-12deg); }
+  ol { list-style: none; margin: 0; padding: 0; counter-reset: mr; }
+  li + li { border-top: 1px solid var(--border); }
+  a { display: flex; gap: 14px; padding: 14px 0; align-items: flex-start; }
+  .n { flex: none; width: 34px; font-size: 2rem; font-weight: 800; line-height: .9; color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+  .t { display: flex; flex-direction: column; gap: 4px; }
+  .headline { font-size: .95rem; line-height: 1.3; font-weight: 700; }
+  a:hover .headline { color: var(--accent); }
+</style>

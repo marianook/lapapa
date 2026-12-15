@@ -1,0 +1,6 @@
+---
+import { formatDateTime } from '../lib/format';
+interface Props { date: string; }
+const { date } = Astro.props;
+---
+<time datetime={date} data-relative title={formatDateTime(date)}>{formatDateTime(date)}</time>

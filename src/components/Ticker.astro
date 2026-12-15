@@ -1,0 +1,46 @@
+---
+import { getBreaking } from '../lib/news';
+import { formatTime } from '../lib/format';
+const items = getBreaking();
+---
+{items.length > 0 && (
+  <div class="ticker" aria-label="Último momento">
+    <div class="container ticker-in">
+      <span class="ticker-label"><span class="dot"></span>Último momento</span>
+      <div class="ticker-track">
+        <ul class="ticker-list">
+          {[...items, ...items].map((a, i) => (
+            <li aria-hidden={i >= items.length ? 'true' : undefined}>
+              <a href={`/nota/${a.slug}`} tabindex={i >= items.length ? -1 : undefined}>
+                <time datetime={a.date}>{formatTime(a.date)}</time> {a.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+)}
+
+<style>
+  .ticker { background: var(--bg-soft); border-bottom: 1px solid var(--border); }
+  .ticker-in { display: flex; align-items: center; gap: 16px; height: 44px; }
+  .ticker-label {
+    flex: none; display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px; border-radius: 4px;
+    background: var(--red-600); color: #fff; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .ticker-track { overflow: hidden; flex: 1; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 92%, transparent); }
+  .ticker-list { display: flex; gap: 40px; width: max-content; list-style: none; margin: 0; padding: 0; animation: scroll 45s linear infinite; }
+  .ticker-track:hover .ticker-list, .ticker-track:focus-within .ticker-list { animation-play-state: paused; }
+  .ticker-list a { font-size: .86rem; font-weight: 600; white-space: nowrap; }
+  .ticker-list a:hover { color: var(--accent); }
+  .ticker-list time { color: var(--accent); font-weight: 800; margin-right: 4px; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { overflow-x: auto; }
+    .ticker-list { animation: none; }
+  }
+  @media (max-width: 560px) { .ticker-label { font-size: 0; gap: 0; padding: 0 9px; } .ticker-label::after { content: 'Ahora'; font-size: .68rem; margin-left: 6px; } }
+</style>

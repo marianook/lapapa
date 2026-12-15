@@ -1,0 +1,31 @@
+---
+import type { Article } from '../lib/types';
+import { getAuthor } from '../lib/news';
+import { initials } from '../lib/format';
+interface Props { article: Article; }
+const { article } = Astro.props;
+const author = getAuthor(article.author);
+---
+<article class="op">
+  <a href={`/nota/${article.slug}`}>
+    <span class="quote" aria-hidden="true">“</span>
+    <h3 class="op-title">{article.title}</h3>
+    <p class="op-excerpt">{article.excerpt}</p>
+    <span class="op-author">
+      <span class="avatar" aria-hidden="true">{initials(author.name)}</span>
+      <span><strong>{author.name}</strong><small>{author.role}</small></span>
+    </span>
+  </a>
+</article>
+
+<style>
+  .op a { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 26px; border-radius: var(--radius-l); background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .1); transition: background .2s, transform .2s; }
+  .op a:hover { background: rgb(255 255 255 / .1); transform: translateY(-2px); }
+  .quote { font-size: 4rem; line-height: .6; height: 26px; font-weight: 800; color: var(--red-500); }
+  .op-title { font-size: 1.25rem; font-weight: 800; color: #fff; }
+  .op-excerpt { color: rgb(255 255 255 / .72); font-size: .92rem; flex: 1; }
+  .op-author { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid rgb(255 255 255 / .12); }
+  .avatar { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--red-700); color: #fff; font-weight: 800; font-size: .85rem; }
+  .op-author strong { display: block; color: #fff; font-size: .9rem; }
+  .op-author small { color: rgb(255 255 255 / .6); font-size: .78rem; }
+</style>

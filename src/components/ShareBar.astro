@@ -1,0 +1,56 @@
+---
+import Icon from './Icon.astro';
+interface Props { url: string; title: string; vertical?: boolean; }
+const { url, title, vertical = false } = Astro.props;
+const u = encodeURIComponent(url);
+const t = encodeURIComponent(title);
+const links = [
+  { name: 'WhatsApp', icon: 'whatsapp', href: `https://wa.me/?text=${t}%20${u}`, cls: 'wa' },
+  { name: 'Facebook', icon: 'facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${u}`, cls: 'fb' },
+  { name: 'X', icon: 'x', href: `https://x.com/intent/post?text=${t}&url=${u}`, cls: 'x' },
+  { name: 'Telegram', icon: 'telegram', href: `https://t.me/share/url?url=${u}&text=${t}`, cls: 'tg' },
+] as const;
+---
+<div class:list={['share', { 'share--v': vertical }]} data-share data-url={url} data-title={title}>
+  <span class="share-label">Compartir</span>
+  <button type="button" class="share-btn native" data-share-native aria-label="Compartir" hidden><Icon name="share" size={18} /></button>
+  {links.map((l) => (
+    <a class={`share-btn ${l.cls}`} href={l.href} target="_blank" rel="noopener" aria-label={`Compartir en ${l.name}`}><Icon name={l.icon} size={18} /></a>
+  ))}
+  <button type="button" class="share-btn" data-share-copy aria-label="Copiar enlace"><Icon name="link" size={18} /></button>
+  <span class="copied" role="status" aria-live="polite"></span>
+</div>
+
+<style>
+  .share { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
+  .share-label { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); margin-right: 4px; }
+  .share--v { flex-direction: column; }
+  .share--v .share-label { writing-mode: vertical-rl; transform: rotate(180deg); margin: 0 0 6px; }
+  .share-btn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--bg-muted); color: var(--text); transition: background .15s, color .15s, transform .15s; }
+  .share-btn[hidden] { display: none; }
+  .share-btn:hover { transform: translateY(-2px); color: #fff; background: var(--navy-900); }
+  .wa:hover { background: #25d366; }
+  .fb:hover { background: #1877f2; }
+  .x:hover { background: #000; }
+  .tg:hover { background: #229ed9; }
+  .copied { font-size: .78rem; font-weight: 700; color: var(--accent); }
+  .share--v .copied { position: absolute; left: 50px; bottom: 8px; white-space: nowrap; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-share]').forEach((el) => {
+    const url = el.dataset.url!;
+    const title = el.dataset.title!;
+    const native = el.querySelector<HTMLButtonElement>('[data-share-native]')!;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      native.hidden = false;
+      native.addEventListener('click', () => navigator.share({ title, url }).catch(() => {}));
+    }
+    el.querySelector('[data-share-copy]')?.addEventListener('click', async () => {
+      await navigator.clipboard?.writeText(url);
+      const msg = el.querySelector<HTMLElement>('.copied')!;
+      msg.textContent = '¡Enlace copiado!';
+      setTimeout(() => (msg.textContent = ''), 2000);
+    });
+  });
+</script>

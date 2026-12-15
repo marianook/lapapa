@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import { getLatest } from '../lib/news';
+const latest = getLatest(3);
+---
+<Base title="Página no encontrada" showTicker={false}>
+  <section class="container section nf">
+    <img src="/brand/lapapa-icon.svg" alt="" width="73" height="105" />
+    <h1>Esta papa no está en la bolsa</h1>
+    <p>La página que buscás no existe o fue movida. Probá con el buscador o volvé a la portada.</p>
+    <div class="actions">
+      <a href="/" class="btn">Ir a la portada</a>
+      <a href="/buscar" class="btn btn--ghost">Buscar noticias</a>
+    </div>
+  </section>
+  <section class="container section">
+    <div class="grid latest">{latest.map((a) => <ArticleCard article={a} mobileRow />)}</div>
+  </section>
+</Base>
+
+<style>
+  .nf { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .nf img { width: 72px; height: auto; }
+  h1 { font-size: clamp(1.8rem, 4.5vw, 2.8rem); font-weight: 800; letter-spacing: -.03em; }
+  p { color: var(--text-soft); max-width: 48ch; }
+  .actions { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+  .latest { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 760px) { .latest { grid-template-columns: 1fr; } }
+</style>
