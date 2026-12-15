@@ -228,7 +228,7 @@ const path = Astro.url.pathname;
     sync();
     btn.addEventListener('click', () => {
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('theme', root.dataset.theme);
+      try { localStorage.setItem('theme', root.dataset.theme!); } catch {}
       sync();
     });
   });
@@ -266,6 +266,15 @@ const path = Astro.url.pathname;
     el.querySelectorAll(closeSel).forEach((b) => b.addEventListener('click', close));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.hidden) close(); });
   }
+  document.querySelectorAll<HTMLFormElement>('form[role="search"][action]').forEach((f) => {
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = new FormData(f).get('q')?.toString().trim() ?? '';
+      const url = new URL(f.getAttribute('action')!, location.href);
+      if (q) url.searchParams.set('q', q);
+      location.href = url.href;
+    });
+  });
   modal('[data-drawer]', '[data-drawer-open]', '[data-drawer-close]', 'input');
   modal('[data-search]', '[data-search-open]', '[data-search-close]', 'input');
   document.addEventListener('keydown', (e) => {

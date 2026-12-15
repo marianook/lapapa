@@ -224,11 +224,12 @@ const jsonLd = {
 
   // Tamaño de letra (accesibilidad), recordado entre visitas
   const root = document.documentElement;
-  const saved = localStorage.getItem('fs');
+  let saved: string | null = null;
+  try { saved = localStorage.getItem('fs'); } catch {}
   if (saved) root.dataset.fs = saved;
   document.querySelector('[data-font-size]')?.addEventListener('click', () => {
     const next = String((Number(root.dataset.fs ?? 0) + 1) % 3);
     root.dataset.fs = next;
-    localStorage.setItem('fs', next);
+    try { localStorage.setItem('fs', next); } catch {}
   });
 </script>
