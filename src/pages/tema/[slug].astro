@@ -1,0 +1,94 @@
+---
+import Base from '../../layouts/Base.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import MostRead from '../../components/MostRead.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import { getTopics, getByTopic, getRelatedTopics, getCategory } from '../../lib/news';
+import { site } from '../../lib/site';
+
+export function getStaticPaths() {
+  return getTopics().map((topic) => ({ params: { slug: topic.slug }, props: { topic } }));
+}
+const { topic } = Astro.props;
+const list = getByTopic(topic.slug);
+const [lead, ...rest] = list;
+const related = getRelatedTopics(topic.slug);
+const sections = [...new Set(list.map((a) => getCategory(a.category)?.name).filter(Boolean))];
+const description = `Todas las noticias sobre ${topic.name} en Tucumán: últimas novedades, análisis y cobertura de ${site.name}.`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `${topic.name} — ${site.name}`,
+  description,
+  hasPart: list.map((a) => ({ '@type': 'NewsArticle', headline: a.title, url: `${site.url}/nota/${a.slug}`, datePublished: a.date })),
+};
+---
+<Base title={`${topic.name}: últimas noticias`} description={description} jsonLd={jsonLd}>
+  <header class="topic-head">
+    <div class="container">
+      <p class="kicker">Tema</p>
+      <h1><span aria-hidden="true">#</span>{topic.name}</h1>
+      <p class="desc">
+        {list.length} {list.length === 1 ? 'nota' : 'notas'}
+        {sections.length > 0 && <> en {sections.join(', ')}</>}
+      </p>
+    </div>
+  </header>
+
+  <div class="container with-aside section">
+    <div class="main">
+      <ArticleCard article={lead} variant="hero" eager headingLevel={2} />
+      {rest.length > 0 && (
+        <section aria-labelledby="all">
+          <h2 id="all" class="list-title">Toda la cobertura</h2>
+          <ol class="list">
+            {rest.map((a) => <li><ArticleCard article={a} variant="horizontal" showExcerpt /></li>)}
+          </ol>
+        </section>
+      )}
+    </div>
+
+    <aside class="side">
+      <div class="sticky">
+        {related.length > 0 && (
+          <section class="related" aria-labelledby="rel">
+            <h2 id="rel">Temas relacionados</h2>
+            <ul>{related.map((t) => <li><a href={`/tema/${t.slug}`}>{t.name}</a></li>)}</ul>
+          </section>
+        )}
+        <MostRead />
+      </div>
+    </aside>
+  </div>
+
+  <div class="container section"><Newsletter /></div>
+</Base>
+
+<style>
+  .topic-head { background: var(--navy-900); color: #fff; padding-block: clamp(28px, 5vw, 52px); }
+  :global([data-theme='dark']) .topic-head { background: var(--inverse-bg); }
+  .topic-head .kicker { color: var(--red-500); }
+  h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.02; margin: 6px 0 10px; }
+  h1 span { color: var(--red-500); margin-right: 4px; }
+  .desc { color: rgb(255 255 255 / .72); font-weight: 500; }
+
+  .with-aside { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: clamp(24px, 3vw, 40px); }
+  .main { display: flex; flex-direction: column; gap: 36px; min-width: 0; }
+  .list-title { font-size: 1.05rem; font-weight: 800; text-transform: uppercase; padding-bottom: 12px; border-bottom: 2px solid var(--text); }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list > li { padding-block: 20px; border-bottom: 1px solid var(--border); }
+  .list :global(.card--horizontal .card-media) { flex-basis: 34%; }
+  .sticky { position: sticky; top: 72px; display: flex; flex-direction: column; gap: 24px; }
+  .related h2 { font-size: 1.05rem; font-weight: 800; text-transform: uppercase; margin-bottom: 12px; }
+  .related ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .related a { display: block; padding: 7px 14px; border-radius: 999px; background: var(--bg-muted); font-size: .82rem; font-weight: 700; transition: background .15s, color .15s; }
+  .related a::before { content: '#'; color: var(--accent); margin-right: 2px; }
+  .related a:hover { background: var(--accent); color: #fff; }
+  .related a:hover::before { color: inherit; }
+
+  @media (max-width: 1023px) {
+    .with-aside { grid-template-columns: 1fr; }
+    .sticky { position: static; }
+  }
+</style>

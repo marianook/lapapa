@@ -8,6 +8,7 @@
  */
 import { articles, authors, categories } from '../data/demo';
 import type { Article, Author, Category } from './types';
+import { slugify } from './format';
 
 const byDateDesc = (a: Article, b: Article) => +new Date(b.date) - +new Date(a.date);
 
@@ -69,4 +70,74 @@ export function getRelated(article: Article, limit = 3): Article[] {
 
 export function getAllTags(): string[] {
   return [...new Set(articles.flatMap((a) => a.tags))];
+}
+
+// ---------- Temas (salen de las etiquetas de cada nota) ----------
+
+export interface Topic {
+  slug: string;
+  name: string;
+  count: number;
+}
+
+/** Temas que no se muestran como página propia (son genéricos). */
+const HIDDEN_TOPICS = new Set(['opinion']);
+
+export function getTopics(): Topic[] {
+  const map = new Map<string, Topic>();
+  for (const a of articles) {
+    for (const name of a.tags) {
+      const slug = slugify(name);
+      if (HIDDEN_TOPICS.has(slug)) continue;
+      const t = map.get(slug) ?? { slug, name, count: 0 };
+      t.count++;
+      map.set(slug, t);
+    }
+  }
+  return [...map.values()];
+}
+
+export function getTopic(slug: string): Topic | undefined {
+  return getTopics().find((t) => t.slug === slug);
+}
+
+export function topicSlug(name: string): string | undefined {
+  const slug = slugify(name);
+  return HIDDEN_TOPICS.has(slug) ? undefined : slug;
+}
+
+export function getByTopic(slug: string): Article[] {
+  return getAllArticles().filter((a) => a.tags.some((t) => slugify(t) === slug));
+}
+
+/**
+ * Temas del día: los más presentes en las notas recientes y más leídas.
+ * Cuando haya CMS, la redacción podrá fijarlos a mano.
+ */
+export function getTrendingTopics(limit = 8): Topic[] {
+  const score = new Map<string, number>();
+  getAllArticles().slice(0, 20).forEach((a, i) => {
+    for (const name of a.tags) {
+      const slug = slugify(name);
+      if (HIDDEN_TOPICS.has(slug)) continue;
+      score.set(slug, (score.get(slug) ?? 0) + (20 - i) + a.views / 2000);
+    }
+  });
+  const topics = getTopics();
+  return [...score.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([slug]) => topics.find((t) => t.slug === slug)!);
+}
+
+export function getRelatedTopics(slug: string, limit = 6): Topic[] {
+  const counts = new Map<string, number>();
+  for (const a of getByTopic(slug)) {
+    for (const name of a.tags) {
+      const s = slugify(name);
+      if (s !== slug && !HIDDEN_TOPICS.has(s)) counts.set(s, (counts.get(s) ?? 0) + 1);
+    }
+  }
+  const topics = getTopics();
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([s]) => topics.find((t) => t.slug === s)!);
 }

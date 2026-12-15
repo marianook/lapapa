@@ -7,8 +7,8 @@ import MostRead from '../../components/MostRead.astro';
 import Newsletter from '../../components/Newsletter.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import Icon from '../../components/Icon.astro';
-import { getAllArticles, getAuthor, getCategory, getRelated, getLatest } from '../../lib/news';
-import { formatDateTime, initials, readingTime, slugify } from '../../lib/format';
+import { getAllArticles, getAuthor, getCategory, getRelated, getLatest, topicSlug } from '../../lib/news';
+import { formatDateTime, initials, readingTime } from '../../lib/format';
 import { site } from '../../lib/site';
 
 export function getStaticPaths() {
@@ -86,7 +86,10 @@ const jsonLd = {
         {article.tags.length > 0 && (
           <div class="tags">
             <span class="tags-label">Temas</span>
-            <ul>{article.tags.map((t) => <li><a href={`/buscar?q=${encodeURIComponent(t)}`} data-tag={slugify(t)}>{t}</a></li>)}</ul>
+            <ul>{article.tags.map((t) => {
+              const s = topicSlug(t);
+              return <li>{s ? <a href={`/tema/${s}`}>{t}</a> : <span>{t}</span>}</li>;
+            })}</ul>
           </div>
         )}
 
@@ -178,7 +181,7 @@ const jsonLd = {
   .tags { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
   .tags-label { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
   .tags ul { display: flex; gap: 8px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
-  .tags a { display: block; padding: 7px 14px; border-radius: 999px; background: var(--bg-muted); font-size: .82rem; font-weight: 700; transition: background .15s, color .15s; }
+  .tags a, .tags span { display: block; padding: 7px 14px; border-radius: 999px; background: var(--bg-muted); font-size: .82rem; font-weight: 700; transition: background .15s, color .15s; }
   .tags a:hover { background: var(--accent); color: #fff; }
   .note-foot { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
   .author-box { display: flex; gap: 16px; align-items: center; margin-top: 28px; padding: 20px; border-radius: var(--radius-l); background: var(--bg-soft); }
