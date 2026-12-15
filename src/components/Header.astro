@@ -38,6 +38,8 @@ const path = Astro.url.pathname;
     </div>
 
     <a href="/" class="logo" aria-label={`${site.name} — Inicio`}>
+      <img class="logo-mark logo-light" src="/brand/lapapa-wordmark.svg" alt="" width="129" height="90" />
+      <img class="logo-mark logo-dark" src="/brand/lapapa-wordmark-white.svg" alt="" width="129" height="90" />
       <img class="logo-main logo-light" src="/brand/lapapa-main.svg" alt="" width="141" height="126" />
       <img class="logo-main logo-dark" src="/brand/lapapa-main-white.svg" alt="" width="141" height="126" />
       <span class="logo-tag">{site.tagline}</span>
@@ -114,34 +116,56 @@ const path = Astro.url.pathname;
 </div>
 
 <style>
-  /* Barra superior */
+  /* Barra superior — base: celular (solo clima y dólar) */
   .topbar { background: var(--inverse-bg); color: rgb(255 255 255 / .82); font-size: .75rem; font-weight: 500; }
   .topbar-in { display: flex; align-items: center; gap: 24px; height: 34px; }
-  .topbar-date { white-space: nowrap; }
-  .topbar-data { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; white-space: nowrap; overflow: hidden; }
+  .topbar-date, .topbar-social { display: none; }
+  .topbar-data { display: flex; gap: 16px; list-style: none; margin: 0; padding: 0; white-space: nowrap; overflow: hidden; }
   .topbar-data li { display: flex; align-items: center; gap: 6px; }
   .topbar-data strong { color: #fff; font-weight: 700; }
-  .topbar-social { display: flex; gap: 2px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+  .topbar-social { gap: 2px; list-style: none; margin: 0 0 0 auto; padding: 0; }
   .topbar-social a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; transition: background .15s, color .15s; }
   .topbar-social a:hover { background: rgb(255 255 255 / .12); color: #fff; }
 
-  /* Cabecera con logo */
+  /* Cabecera con logo — base: celular */
   .masthead { background: var(--bg); }
-  .masthead-in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-block: 14px; }
-  .masthead-left { display: flex; gap: 4px; }
-  .masthead-right { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+  .masthead-in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-block: 8px; }
+  .masthead-left { display: flex; gap: 2px; }
+  .masthead-right { display: flex; gap: 2px; justify-content: flex-end; align-items: center; }
   .logo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .logo-main { width: 104px; height: auto; }
-  .logo-tag { font-size: .62rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--text-faint); }
-  .logo-dark { display: none; }
-  :global([data-theme='dark']) .logo-dark { display: block; }
-  :global([data-theme='dark']) .logo-light { display: none; }
+  /* La guía de marca pide 100 px de ancho mínimo en digital */
+  .logo img { display: none; height: auto; }
+  .logo-mark { width: 100px; }
+  .logo-main { width: 104px; }
+  .logo .logo-mark.logo-light { display: block; }
+  :global([data-theme='dark']) .logo .logo-mark.logo-light { display: none; }
+  :global([data-theme='dark']) .logo .logo-mark.logo-dark { display: block; }
+  .logo-tag { display: none; font-size: .62rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--text-faint); }
+  .hide-mobile { display: none; }
+
+  /* Logos claro/oscuro del menú lateral */
+  .drawer-head .logo-dark { display: none; }
+  :global([data-theme='dark']) .drawer-head .logo-dark { display: block; }
+  :global([data-theme='dark']) .drawer-head .logo-light { display: none; }
 
   :global(.i-sun) { display: none; }
   :global([data-theme='dark'] .i-sun) { display: block; }
   :global([data-theme='dark'] .i-moon) { display: none; }
 
-  .show-mobile { display: none; }
+  @media (min-width: 600px) {
+    .topbar-date, .topbar-social { display: flex; }
+    .topbar-data { gap: 20px; }
+    .masthead-in { padding-block: 14px; }
+    .masthead-left, .masthead-right { gap: 6px; }
+    .icon-btn.hide-mobile { display: inline-grid; }
+    .btn.hide-mobile { display: inline-flex; }
+    .show-mobile { display: none; }
+    .logo .logo-mark.logo-light, :global([data-theme='dark']) .logo .logo-mark.logo-dark { display: none; }
+    .logo .logo-main.logo-light { display: block; }
+    :global([data-theme='dark']) .logo .logo-main.logo-light { display: none; }
+    :global([data-theme='dark']) .logo .logo-main.logo-dark { display: block; }
+    .logo-tag { display: block; }
+  }
 
   /* Barra de secciones (sticky) — base: celular */
   .navbar {
@@ -168,15 +192,6 @@ const path = Astro.url.pathname;
     .navbar-search { display: inline-grid; opacity: 0; pointer-events: none; transition: opacity .2s; }
     .navbar.is-stuck .navbar-search { opacity: 1; pointer-events: auto; }
     [data-drawer-open] { display: none; }
-  }
-  @media (max-width: 720px) {
-    .topbar-date, .topbar-social { display: none; }
-    .topbar-data { gap: 16px; }
-    .hide-mobile { display: none; }
-    .show-mobile { display: inline-grid; }
-    .masthead-in { padding-block: 8px; }
-    .logo-main { width: 76px; }
-    .logo-tag { display: none; }
   }
 
   /* Drawer */

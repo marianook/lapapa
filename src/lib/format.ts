@@ -36,3 +36,10 @@ export function readingTime(paragraphs: string[]): number {
 export function initials(name: string): string {
   return name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 }
+
+/** "15 dic 2026, 09:36" — formato compacto para pantallas chicas. */
+export function formatDateTimeShort(iso: string): string {
+  return new Intl.DateTimeFormat('es-AR', {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ,
+  }).format(new Date(iso)).replace('.', '').replace(/ de /g, ' ');
+}

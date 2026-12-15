@@ -49,7 +49,11 @@ const year = new Date().getFullYear();
 <style>
   .footer { background: var(--navy-900); color: rgb(255 255 255 / .78); margin-top: 48px; font-size: .9rem; }
   :global([data-theme='dark']) .footer { background: var(--inverse-bg); }
-  .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 40px; padding-block: 56px 40px; }
+  /* Base: celular */
+  .footer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; padding-block: 40px 28px; }
+  .footer-brand { grid-column: 1 / -1; }
+  .footer-grid > div:last-child { grid-column: 1 / -1; }
+  .footer-grid a { display: inline-block; padding-block: 4px; overflow-wrap: anywhere; }
   .footer-brand img { width: 112px; height: auto; margin-bottom: 18px; }
   .footer-brand p { max-width: 36ch; line-height: 1.55; }
   h2 { color: #fff; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 14px; }
@@ -58,7 +62,12 @@ const year = new Date().getFullYear();
   .social { display: flex; gap: 8px; margin-top: 20px; }
   .social a { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgb(255 255 255 / .1); color: #fff; transition: background .15s; }
   .social a:hover { background: var(--red-700); text-decoration: none; }
-  .footer-bottom { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 20px; border-top: 1px solid rgb(255 255 255 / .12); font-size: .8rem; }
-  @media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-brand { grid-column: 1 / -1; } }
-  @media (max-width: 480px) { .footer-grid { grid-template-columns: 1fr; gap: 28px; } }
+  .footer-bottom { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 20px calc(20px + env(safe-area-inset-bottom)); border-top: 1px solid rgb(255 255 255 / .12); font-size: .8rem; }
+  .social a { width: 44px; height: 44px; }
+  @media (min-width: 768px) {
+    .footer-grid { grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 40px; padding-block: 56px 40px; }
+    .footer-brand, .footer-grid > div:last-child { grid-column: auto; }
+    .footer-grid a { padding-block: 0; }
+    .social a { width: 38px; height: 38px; }
+  }
 </style>

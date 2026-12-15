@@ -128,7 +128,7 @@ a:hover .headline-link, .headline-link:hover { background-size: 100% 2px; }
 .section { padding-block: clamp(28px, 5vw, 48px); }
 .section-head {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--text);
+  margin-bottom: 20px; padding-bottom: 6px; border-bottom: 2px solid var(--text);
 }
 .section-title {
   display: flex; align-items: center; gap: 10px;
@@ -139,6 +139,7 @@ a:hover .headline-link, .headline-link:hover { background-size: 100% 2px; }
 }
 .section-more {
   font-size: .82rem; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 4px;
+  min-height: 44px; padding-inline: 8px; margin-right: -8px;
 }
 .section-more:hover { color: var(--accent-hover); }
 .section-more svg { transition: transform .2s; }
