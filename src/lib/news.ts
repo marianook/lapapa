@@ -2,13 +2,79 @@
  * Capa de acceso a contenido.
  *
  * Todo el sitio obtiene notas, secciones y autores SOLO a través de estas
- * funciones. Hoy leen el contenido de demostración (src/data/demo.ts);
- * para conectar el CMS real (por ejemplo la API REST de WordPress) alcanza
- * con reimplementarlas aquí sin tocar componentes ni páginas.
+ * funciones. Si existe src/data/netfan.json (notas reales importadas con
+ * scripts/importar-netfan.mjs) se usan esas; si no, el contenido de
+ * demostración de src/data/demo.ts. Cuando haya un panel propio, alcanza con
+ * reimplementar este archivo sin tocar componentes ni páginas.
  */
-import { articles, authors, categories } from '../data/demo';
+import * as demo from '../data/demo';
 import type { Article, Author, Category } from './types';
 import { slugify } from './format';
+
+interface NetfanNota {
+  id: number; slug: string; url: string; title: string; excerpt: string;
+  category: string; categoryName: string; date: string;
+  image: { src: string; alt: string } | null; body: string[]; tags: string[];
+}
+
+const importadas = Object.values(
+  import.meta.glob<{ notas: NetfanNota[] }>('../data/netfan.json', { eager: true, import: 'default' }),
+)[0]?.notas ?? [];
+
+/** true cuando el sitio muestra notas reales del diario. */
+export const usingRealContent = importadas.length > 0;
+
+/** Orden de las secciones en el menú (las que no figuran van al final). */
+const ORDEN = ['tucuman', 'politica', 'nacionales', 'policiales', 'actualidad', 'economia', 'deportes', 'cultura', 'espectaculos', 'educacion', 'comunidad', 'opinion'];
+const DESCRIPCIONES: Record<string, string> = {
+  tucuman: 'Lo que pasa en San Miguel de Tucumán y en toda la provincia.',
+  politica: 'Gobierno, Legislatura, municipios y elecciones.',
+  nacionales: 'Las noticias del país que importan en Tucumán.',
+  policiales: 'Seguridad, justicia y hechos policiales.',
+  actualidad: 'La agenda del día, al instante.',
+  economia: 'Producción, empleo, precios y el bolsillo de los tucumanos.',
+  deportes: 'Fútbol, rugby, básquet y el deporte tucumano.',
+  cultura: 'Agenda, música, arte y espectáculos.',
+};
+
+function fromNetfan(n: NetfanNota, i: number, recientes: number): Article {
+  return {
+    slug: `${n.id}/${n.url.split('/').pop()}`,
+    title: n.title,
+    excerpt: n.excerpt,
+    category: n.category,
+    author: 'redaccion',
+    date: n.date,
+    image: n.image ? { src: n.image.src, alt: n.image.alt } : { alt: n.title },
+    body: n.body,
+    tags: n.tags,
+    featured: i < 4,
+    // "Último momento": lo publicado en las últimas 3 horas respecto de la nota más nueva
+    breaking: i < 6 && +new Date(n.date) >= recientes,
+    views: 0,
+  };
+}
+
+const articles: Article[] = usingRealContent
+  ? (() => {
+      const orden = [...importadas].sort((a, b) => +new Date(b.date) - +new Date(a.date));
+      const limite = +new Date(orden[0].date) - 3 * 3600_000;
+      return orden.map((n, i) => fromNetfan(n, i, limite));
+    })()
+  : demo.articles;
+
+const categories: Category[] = usingRealContent
+  ? (() => {
+      const nombres = new Map<string, string>();
+      importadas.forEach((n) => nombres.set(n.category, n.categoryName));
+      const rank = (s: string) => (ORDEN.indexOf(s) + 1 || 99);
+      return [...nombres.entries()]
+        .sort((a, b) => rank(a[0]) - rank(b[0]))
+        .map(([slug, name]) => ({ slug, name, description: DESCRIPCIONES[slug] ?? `Noticias de ${name}.` }));
+    })()
+  : demo.categories;
+
+const authors: Author[] = demo.authors;
 
 const byDateDesc = (a: Article, b: Article) => +new Date(b.date) - +new Date(a.date);
 
@@ -51,8 +117,18 @@ export function getLatest(limit = 8, exclude: string[] = []): Article[] {
     .slice(0, limit);
 }
 
+/** true si hay datos de lecturas para armar "Lo más leído". */
+export const hasViews = articles.some((a) => a.views > 0);
+
+/** Lo más leído; sin datos de lecturas, devuelve notas recientes que no estén en la portada principal. */
 export function getMostRead(limit = 5): Article[] {
+  if (!hasViews) return getAllArticles().filter((a) => !a.featured).slice(0, limit);
   return [...articles].sort((a, b) => b.views - a.views).slice(0, limit);
+}
+
+/** Secciones con al menos `min` notas, en el orden del menú. */
+export function getSectionsWithArticles(min = 1): Category[] {
+  return categories.filter((c) => articles.filter((a) => a.category === c.slug).length >= min);
 }
 
 export function getOpinion(limit = 3): Article[] {
@@ -68,7 +144,7 @@ export function getRelated(article: Article, limit = 3): Article[] {
     .slice(0, limit);
 }
 
-export function getAllTags(): string[] {
+export function getAllTagsList(): string[] {
   return [...new Set(articles.flatMap((a) => a.tags))];
 }
 

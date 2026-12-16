@@ -7,23 +7,25 @@ import MostRead from '../components/MostRead.astro';
 import Newsletter from '../components/Newsletter.astro';
 import OpinionCard from '../components/OpinionCard.astro';
 import { formatTime } from '../lib/format';
-import { getFeatured, getLatest, getByCategory, getOpinion } from '../lib/news';
+import { getFeatured, getLatest, getByCategory, getOpinion, getSectionsWithArticles } from '../lib/news';
 import { site } from '../lib/site';
 
 const featured = getFeatured();
 const [hero, ...secondary] = featured;
 const top = secondary.slice(0, 3);
-const shown = [hero, ...top].map((a) => a.slug);
-const latest = getLatest(7, shown);
+const used = new Set([hero, ...top].map((a) => a.slug));
+const latest = getLatest(7, [...used]);
 
-const politica = getByCategory('politica').filter((a) => a.slug !== hero.slug).slice(0, 4);
-const economia = getByCategory('economia').filter((a) => !shown.includes(a.slug)).slice(0, 3);
-const sociedad = getByCategory('sociedad').filter((a) => !shown.includes(a.slug)).slice(0, 3);
-const deportes = getByCategory('deportes').filter((a) => !shown.includes(a.slug)).slice(0, 3);
-const policiales = getByCategory('policiales', 3);
-const cultura = getByCategory('cultura', 3);
+// Bloques por sección, según las secciones que tengan notas (sin repetir notas)
+function take(slug: string, n: number) {
+  const list = getByCategory(slug).filter((a) => !used.has(a.slug)).slice(0, n);
+  list.forEach((a) => used.add(a.slug));
+  return list;
+}
+const secs = getSectionsWithArticles(2).filter((c) => c.slug !== 'opinion');
+const blocks = secs.map((c, i) => ({ cat: c, items: take(c.slug, i === 0 ? 4 : 3) })).filter((b) => b.items.length > 0);
+const [lead, side1, side2, wide, duoA, duoB, ...rest] = blocks;
 const opinion = getOpinion(3);
-
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'NewsMediaOrganization',
@@ -62,32 +64,29 @@ const jsonLd = {
 
   <div class="container"><AdSpace format="banner" class="sp-top" /></div>
 
-  <!-- Política -->
-  <section class="container section" aria-labelledby="s-politica">
-    <SectionHead title="Política" href="/seccion/politica" id="s-politica" />
-    <div class="politica">
-      <ArticleCard article={politica[0]} variant="large" />
-      <div class="stack">
-        {politica.slice(1).map((a) => <ArticleCard article={a} variant="horizontal" showCategory={false} />)}
+  {lead && (
+    <section class="container section" aria-labelledby={`s-${lead.cat.slug}`}>
+      <SectionHead title={lead.cat.name} href={`/seccion/${lead.cat.slug}`} id={`s-${lead.cat.slug}`} />
+      <div class="politica">
+        <ArticleCard article={lead.items[0]} variant="large" showCategory={false} />
+        <div class="stack">
+          {lead.items.slice(1).map((a) => <ArticleCard article={a} variant="horizontal" showCategory={false} />)}
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  )}
 
-  <!-- Economía + Sociedad con barra lateral -->
+  <!-- Dos secciones con barra lateral -->
   <div class="container with-aside">
     <div>
-      <section class="section" aria-labelledby="s-economia">
-        <SectionHead title="Economía" href="/seccion/economia" id="s-economia" />
-        <div class="cols-3">
-          {economia.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
-        </div>
-      </section>
-      <section class="section" aria-labelledby="s-sociedad">
-        <SectionHead title="Sociedad" href="/seccion/sociedad" id="s-sociedad" />
-        <div class="cols-3">
-          {sociedad.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
-        </div>
-      </section>
+      {[side1, side2].filter(Boolean).map((b) => (
+        <section class="section" aria-labelledby={`s-${b.cat.slug}`}>
+          <SectionHead title={b.cat.name} href={`/seccion/${b.cat.slug}`} id={`s-${b.cat.slug}`} />
+          <div class="cols-3">
+            {b.items.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
+          </div>
+        </section>
+      ))}
     </div>
     <aside class="side section">
       <div class="sticky">
@@ -97,45 +96,43 @@ const jsonLd = {
     </aside>
   </div>
 
-  <!-- Opinión -->
-  <section class="opinion section" aria-labelledby="s-opinion">
-    <div class="container">
-      <div class="section-head on-dark">
-        <h2 class="section-title" id="s-opinion">Opinión</h2>
-        <a class="section-more" href="/seccion/opinion">Ver todas</a>
-      </div>
-      <div class="op-rail">
-        {opinion.map((a) => <OpinionCard article={a} />)}
-      </div>
-      <p class="rail-hint" aria-hidden="true">Deslizá para ver más columnas →</p>
-    </div>
-  </section>
-
-  <!-- Deportes -->
-  <section class="container section" aria-labelledby="s-deportes">
-    <SectionHead title="Deportes" href="/seccion/deportes" id="s-deportes" />
-    <div class="cols-3">
-      {deportes.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
-    </div>
-  </section>
-
-  <!-- Policiales y Cultura -->
-  <div class="container cols-2">
-    <section class="section" aria-labelledby="s-policiales">
-      <SectionHead title="Policiales" href="/seccion/policiales" id="s-policiales" />
-      <div class="stack">
-        <ArticleCard article={policiales[0]} variant="horizontal" showCategory={false} showExcerpt />
-        {policiales.slice(1).map((a) => <ArticleCard article={a} variant="compact" showCategory={false} />)}
+  {opinion.length > 0 && (
+    <section class="opinion section" aria-labelledby="s-opinion">
+      <div class="container">
+        <div class="section-head on-dark">
+          <h2 class="section-title" id="s-opinion">Opinión</h2>
+          <a class="section-more" href="/seccion/opinion">Ver todas</a>
+        </div>
+        <div class="op-rail">
+          {opinion.map((a) => <OpinionCard article={a} />)}
+        </div>
+        <p class="rail-hint" aria-hidden="true">Deslizá para ver más columnas →</p>
       </div>
     </section>
-    <section class="section" aria-labelledby="s-cultura">
-      <SectionHead title="Cultura" href="/seccion/cultura" id="s-cultura" />
-      <div class="stack">
-        <ArticleCard article={cultura[0]} variant="horizontal" showCategory={false} showExcerpt />
-        {cultura.slice(1).map((a) => <ArticleCard article={a} variant="compact" showCategory={false} />)}
+  )}
+
+  {[wide, ...rest].filter(Boolean).map((b) => (
+    <section class="container section" aria-labelledby={`s-${b.cat.slug}`}>
+      <SectionHead title={b.cat.name} href={`/seccion/${b.cat.slug}`} id={`s-${b.cat.slug}`} />
+      <div class="cols-3">
+        {b.items.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
       </div>
     </section>
-  </div>
+  ))}
+
+  {(duoA || duoB) && (
+    <div class="container cols-2">
+      {[duoA, duoB].filter(Boolean).map((b) => (
+        <section class="section" aria-labelledby={`s-${b.cat.slug}`}>
+          <SectionHead title={b.cat.name} href={`/seccion/${b.cat.slug}`} id={`s-${b.cat.slug}`} />
+          <div class="stack">
+            <ArticleCard article={b.items[0]} variant="horizontal" showCategory={false} showExcerpt />
+            {b.items.slice(1).map((a) => <ArticleCard article={a} variant="compact" showCategory={false} />)}
+          </div>
+        </section>
+      ))}
+    </div>
+  )}
 
   <div class="container section"><Newsletter /></div>
 </Base>

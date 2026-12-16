@@ -78,7 +78,7 @@ const jsonLd = {
         <div class="share-top"><ShareBar url={url} title={article.title} /></div>
         <div class="prose" data-prose>
           {article.body.map((p) =>
-            /^<(h2|blockquote)/.test(p) ? <Fragment set:html={p} /> : <p set:html={p} />
+            /^<(p|h[23]|blockquote|ul|ol|div|img)\b/.test(p) ? <Fragment set:html={p} /> : <p set:html={p} />
           )}
         </div>
 
@@ -186,6 +186,16 @@ const jsonLd = {
   .prose :global(blockquote) {
     margin: 1.5em 0; padding: 2px 0 2px 18px; border-left: 4px solid var(--accent);
     font-size: 1.2em; line-height: 1.45; font-weight: 700; font-style: italic; color: var(--text);
+  }
+  .prose :global(h3) { font-size: 1.15em; font-weight: 800; margin: 1.3em 0 .5em; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.3em; margin: 0 0 1.25em; }
+  .prose :global(li) { margin-bottom: .4em; }
+  .prose :global(img) { width: 100%; height: auto; border-radius: var(--radius); margin: 1.5em 0; }
+  .prose :global(.embed--yt) { position: relative; aspect-ratio: 16 / 9; margin: 1.5em 0; border-radius: var(--radius); overflow: hidden; background: #000; }
+  .prose :global(.embed--yt iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .prose :global(.embed--link a) {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px;
+    background: var(--bg-muted); color: var(--text); font-size: .9em; font-weight: 700; text-decoration: none;
   }
   :global([data-fs='1']) .prose { --fs: 1.2rem; }
   :global([data-fs='2']) .prose { --fs: 1.35rem; }

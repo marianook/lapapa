@@ -37,6 +37,21 @@ src/components/        Cabecera, tarjetas de nota, ticker, newsletter, etc.
 src/pages/             Portada, nota, sección, buscador, 404, RSS
 ```
 
+## Notas reales (importación desde el sitio actual)
+
+El sitio muestra las notas reales de lapapa.com.ar (Netfan CMS), importadas con autorización del cliente.
+
+```bash
+node scripts/importar-netfan.mjs            # trae las notas nuevas (conserva hasta 100)
+node scripts/importar-netfan.mjs --max 300  # conservar más notas
+```
+
+- Guarda todo en `src/data/netfan.json`; si el archivo no existe, el sitio usa el contenido de demostración.
+- Lee de a una página por segundo y no vuelve a pedir notas ya importadas.
+- Las notas conservan sus direcciones originales (`/nota/23496/titulo`), para no perder Google ni enlaces compartidos.
+- La tarea `.github/workflows/importar-notas.yml` lo corre cada 30 minutos y sube los cambios a `main`.
+- Mientras el sitio nuevo no reemplace al actual, no se indexa en Google (`noindex`). Para el lanzamiento: variable `PUBLIC_INDEXAR=true` en Vercel.
+
 ## Pendiente / próximos pasos
 
 - Conectar el CMS real (p. ej. la API REST de WordPress) reimplementando `src/lib/news.ts`.

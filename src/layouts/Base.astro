@@ -20,6 +20,9 @@ const { title, description = site.description, image = '/brand/lapapa-main.svg',
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name} — ${site.tagline}`;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const ogImage = new URL(image, site.url).href;
+// Hasta el lanzamiento el sitio no se indexa (evita contenido duplicado con lapapa.com.ar).
+// Para lanzar: en Vercel, variable PUBLIC_INDEXAR=true.
+const indexable = import.meta.env.PUBLIC_INDEXAR === 'true';
 ---
 <!doctype html>
 <html lang="es-AR">
@@ -28,6 +31,7 @@ const ogImage = new URL(image, site.url).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {!indexable && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
