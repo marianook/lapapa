@@ -4,19 +4,36 @@ import { site } from '../lib/site';
 import { todayLong } from '../lib/format';
 import Icon from './Icon.astro';
 import HScroll from './HScroll.astro';
+import { dolaresIniciales, climaInicial } from '../lib/live';
+import { estadoClima, hora, pesos } from '../lib/live-format';
 
 interface Props { current?: string; }
 const { current } = Astro.props;
 const cats = getCategories();
 const path = Astro.url.pathname;
+const fx = (casa: string) => dolaresIniciales.find((d) => d.casa === casa);
+const wx = climaInicial ? estadoClima(climaInicial.code, climaInicial.isDay) : null;
+const WX_ICONS = ['sun', 'moon', 'partly', 'cloud', 'fog', 'rain', 'snow', 'storm'] as const;
+const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
 ---
 <div class="topbar">
   <div class="container topbar-in">
     <p class="topbar-date">{todayLong()}</p>
     <ul class="topbar-data" aria-label="Datos del día">
-      <li><Icon name="cloud" size={15} /> {site.city.replace('San Miguel de ', '')} <strong data-weather>31°</strong></li>
-      <li>Dólar oficial <strong data-fx="oficial">$1.065</strong></li>
-      <li>Dólar blue <strong data-fx="blue">$1.230</strong></li>
+      <li class="wx" data-wx hidden={!climaInicial} title={wx ? `${wx.texto} en San Miguel de Tucumán` : undefined}>
+        <span class="wx-icons" data-wx-icon={wx?.icono ?? 'cloud'} aria-hidden="true">
+          {WX_ICONS.map((n) => <Icon name={n} size={15} class={`wx-${n}`} />)}
+        </span>
+        Tucumán <strong data-wx-temp>{climaInicial ? `${Math.round(climaInicial.temp)}°` : ''}</strong>
+        <span class="visually-hidden" data-wx-text>{wx?.texto}</span>
+      </li>
+      <li class="fx-item" hidden={!dolaresIniciales.length}>
+        <button type="button" class="fx-btn" data-fx-open aria-haspopup="dialog" aria-controls="cotizaciones">
+          <span>Oficial <strong data-fx="oficial">{pesos(fx('oficial')?.venta ?? null)}</strong></span>
+          <span>Blue <strong data-fx="blue">{pesos(fx('blue')?.venta ?? null)}</strong></span>
+          <span class="fx-more"><span class="fx-more-txt">Ver más</span> <Icon name="chevron" size={12} /></span>
+        </button>
+      </li>
     </ul>
     <ul class="topbar-social" aria-label="Redes sociales">
       {site.social.map((s) => (
@@ -77,6 +94,32 @@ const path = Astro.url.pathname;
   </div>
 </nav>
 
+<!-- Cotizaciones del dólar -->
+<dialog class="fx-dialog" id="cotizaciones" aria-labelledby="fx-title" data-fx-dialog>
+  <div class="fx-panel">
+    <div class="fx-head">
+      <h2 id="fx-title"><Icon name="trend" size={20} /> Dólar hoy</h2>
+      <button type="button" class="icon-btn" data-fx-close aria-label="Cerrar"><Icon name="close" size={20} /></button>
+    </div>
+    <table class="fx-table">
+      <thead><tr><th scope="col">Tipo</th><th scope="col">Compra</th><th scope="col">Venta</th></tr></thead>
+      <tbody data-fx-rows>
+        {dolaresIniciales.map((d) => (
+          <tr data-casa={d.casa}>
+            <th scope="row">{d.nombre}</th>
+            <td data-k="compra">{pesos(d.compra)}</td>
+            <td data-k="venta"><strong>{pesos(d.venta)}</strong></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="fx-foot">
+      <span data-fx-updated>{ultimaFx ? `Actualizado a las ${hora(ultimaFx)}` : ''}</span>
+      <span>Fuente: DolarAPI</span>
+    </p>
+  </div>
+</dialog>
+
 <!-- Menú lateral (mobile) -->
 <div class="drawer" id="drawer" data-drawer hidden>
   <div class="drawer-backdrop" data-drawer-close></div>
@@ -126,6 +169,51 @@ const path = Astro.url.pathname;
   .topbar-social { gap: 2px; list-style: none; margin: 0 0 0 auto; padding: 0; }
   .topbar-social a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; transition: background .15s, color .15s; }
   .topbar-social a:hover { background: rgb(255 255 255 / .12); color: #fff; }
+
+  /* Clima y dólar */
+  .topbar-data [hidden] { display: none; }
+  .wx { white-space: nowrap; }
+  .wx-icons { display: inline-grid; }
+  .wx-icons :global(svg) { grid-area: 1 / 1; display: none; }
+  .wx-icons[data-wx-icon='sun'] :global(.wx-sun), .wx-icons[data-wx-icon='moon'] :global(.wx-moon),
+  .wx-icons[data-wx-icon='partly'] :global(.wx-partly), .wx-icons[data-wx-icon='cloud'] :global(.wx-cloud),
+  .wx-icons[data-wx-icon='fog'] :global(.wx-fog), .wx-icons[data-wx-icon='rain'] :global(.wx-rain),
+  .wx-icons[data-wx-icon='snow'] :global(.wx-snow), .wx-icons[data-wx-icon='storm'] :global(.wx-storm) { display: block; }
+  .fx-btn {
+    display: flex; align-items: center; gap: 14px; height: 34px; padding: 0 6px; margin: 0 -6px;
+    border: 0; background: none; color: inherit; font: inherit; border-radius: 6px; white-space: nowrap;
+  }
+  .fx-btn:hover { background: rgb(255 255 255 / .12); }
+  .fx-btn strong { color: #fff; font-weight: 700; margin-left: 4px; }
+  .fx-more { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; color: #fff; }
+  .fx-more-txt { display: none; }
+
+  .fx-dialog { padding: 0; border: 0; background: transparent; max-width: none; max-height: none; width: 100%; height: 100%; margin: 0; }
+  .fx-dialog::backdrop { background: rgb(10 10 12 / .55); }
+  .fx-panel {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); color: var(--text);
+    border-radius: var(--radius-l) var(--radius-l) 0 0; padding: 18px var(--gutter) max(20px, env(safe-area-inset-bottom));
+    box-shadow: var(--shadow-l); animation: sheet .25s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes sheet { from { transform: translateY(100%); } }
+  .fx-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .fx-head h2 { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 800; }
+  .fx-head h2 :global(svg) { color: var(--accent); }
+  .fx-table { width: 100%; border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums; }
+  .fx-table th, .fx-table td { padding: 11px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+  .fx-table th:first-child { text-align: left; }
+  .fx-table thead th { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint); padding-top: 4px; }
+  .fx-table tbody th { font-weight: 700; }
+  .fx-table td strong { font-weight: 800; }
+  .fx-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: .78rem; color: var(--text-faint); }
+
+  @media (min-width: 600px) {
+    .fx-more-txt { display: inline; }
+    .fx-panel {
+      left: auto; right: max(var(--gutter), calc((100vw - var(--container)) / 2)); top: 42px; bottom: auto; width: 380px;
+      border-radius: var(--radius-l); animation: drop .2s cubic-bezier(.2,.8,.2,1);
+    }
+  }
 
   /* Cabecera con logo — base: celular */
   .masthead { background: var(--bg); }
@@ -290,6 +378,65 @@ const path = Astro.url.pathname;
       location.href = url.href;
     });
   });
+  // ---------- Dólar y clima en vivo ----------
+  import { CLIMA_URL, DOLAR_URL, estadoClima, hora, parseClima, parseDolares, pesos } from '../lib/live-format';
+  const CINCO_MIN = 5 * 60_000;
+  function leerCache(k: string) { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } }
+  function guardarCache(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch {} }
+  async function pedir(url: string, k: string) {
+    const c = leerCache(k);
+    if (c && Date.now() - c.t < CINCO_MIN) return c.v;
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) throw new Error(String(r.status));
+      const v = await r.json();
+      guardarCache(k, v);
+      return v;
+    } catch {
+      return c?.v ?? null; // si falla, último valor conocido
+    }
+  }
+  async function actualizarDolar() {
+    const lista = parseDolares(await pedir(DOLAR_URL, 'lp-dolar'));
+    if (!lista.length) return;
+    for (const d of lista) {
+      document.querySelectorAll<HTMLElement>(`[data-fx="${d.casa}"]`).forEach((el) => (el.textContent = pesos(d.venta)));
+      const fila = document.querySelector<HTMLElement>(`[data-fx-rows] tr[data-casa="${d.casa}"]`);
+      if (fila) {
+        fila.querySelector('[data-k="compra"]')!.textContent = pesos(d.compra);
+        fila.querySelector('[data-k="venta"] strong')!.textContent = pesos(d.venta);
+      }
+    }
+    const ultima = lista.map((d) => d.fecha).sort().pop();
+    const upd = document.querySelector('[data-fx-updated]');
+    if (upd && ultima) upd.textContent = `Actualizado a las ${hora(ultima)}`;
+    document.querySelector<HTMLElement>('.fx-item')?.removeAttribute('hidden');
+  }
+  async function actualizarClima() {
+    const c = parseClima(await pedir(CLIMA_URL, 'lp-clima'));
+    const li = document.querySelector<HTMLElement>('[data-wx]');
+    if (!c || !li) return;
+    const e = estadoClima(c.code, c.isDay);
+    li.querySelector<HTMLElement>('[data-wx-icon]')!.dataset.wxIcon = e.icono;
+    li.querySelector('[data-wx-temp]')!.textContent = `${Math.round(c.temp)}°`;
+    li.querySelector('[data-wx-text]')!.textContent = e.texto;
+    li.title = `${e.texto} en San Miguel de Tucumán`;
+    li.hidden = false;
+  }
+  const refrescar = () => { if (!document.hidden) { actualizarDolar(); actualizarClima(); } };
+  refrescar();
+  setInterval(refrescar, CINCO_MIN);
+  document.addEventListener('visibilitychange', refrescar);
+
+  // Panel de cotizaciones
+  const fxDialog = document.querySelector<HTMLDialogElement>('[data-fx-dialog]');
+  const fxOpen = document.querySelector<HTMLElement>('[data-fx-open]');
+  if (fxDialog && fxOpen) {
+    fxOpen.addEventListener('click', () => { fxDialog.showModal(); actualizarDolar(); });
+    fxDialog.querySelector('[data-fx-close]')?.addEventListener('click', () => fxDialog.close());
+    fxDialog.addEventListener('click', (e) => { if (e.target === fxDialog) fxDialog.close(); });
+  }
+
   modal('[data-drawer]', '[data-drawer-open]', '[data-drawer-close]', '.drawer-head [data-drawer-close]');
   modal('[data-search]', '[data-search-open]', '[data-search-close]', 'input');
   document.addEventListener('keydown', (e) => {
