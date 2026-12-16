@@ -185,7 +185,9 @@ async function ultimoId() {
 }
 
 async function main() {
-  const prev = existsSync(OUT) ? JSON.parse(await readFile(OUT, 'utf8')) : { notas: [] };
+  const prevTxt = existsSync(OUT) ? await readFile(OUT, 'utf8') : '{"notas":[]}';
+  const prev = JSON.parse(prevTxt);
+  const prevNotas = JSON.stringify(JSON.parse(prevTxt).notas);
   const conocidas = new Map(prev.notas.map((n) => [n.id, n]));
   const desde = await ultimoId();
   const hasta = Math.max(1, desde - MAX * 2);
@@ -212,7 +214,7 @@ async function main() {
     if (n.image) n.image.alt = fixMojibake(n.image.alt);
   }
   notas.sort((a, b) => +new Date(b.date) - +new Date(a.date));
-  if (JSON.stringify(notas) === JSON.stringify(prev.notas)) {
+  if (JSON.stringify(notas) === prevNotas) {
     console.log('Sin cambios: no hay notas nuevas.');
     return;
   }

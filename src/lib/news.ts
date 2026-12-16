@@ -50,7 +50,7 @@ function fromNetfan(n: NetfanNota, i: number, recientes: number): Article {
     tags: n.tags,
     featured: i < 4,
     // "Último momento": lo publicado en las últimas 3 horas respecto de la nota más nueva
-    breaking: i < 6 && +new Date(n.date) >= recientes,
+    breaking: i < 3 && +new Date(n.date) >= recientes,
     views: 0,
   };
 }
@@ -122,7 +122,7 @@ export const hasViews = articles.some((a) => a.views > 0);
 
 /** Lo más leído; sin datos de lecturas, devuelve notas recientes que no estén en la portada principal. */
 export function getMostRead(limit = 5): Article[] {
-  if (!hasViews) return getAllArticles().filter((a) => !a.featured).slice(0, limit);
+  if (!hasViews) return getAllArticles().filter((a) => !a.featured).slice(10, 10 + limit);
   return [...articles].sort((a, b) => b.views - a.views).slice(0, limit);
 }
 
