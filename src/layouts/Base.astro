@@ -52,7 +52,7 @@ const indexable = import.meta.env.PUBLIC_INDEXAR === 'true';
       (() => {
         let t = null;
         try { t = localStorage.getItem('theme'); } catch {}
-        document.documentElement.dataset.theme = t ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
       })();
     </script>
   </head>

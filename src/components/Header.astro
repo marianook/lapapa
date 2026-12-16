@@ -117,7 +117,7 @@ const path = Astro.url.pathname;
 
 <style>
   /* Barra superior — base: celular (solo clima y dólar) */
-  .topbar { background: var(--inverse-bg); color: rgb(255 255 255 / .82); font-size: .75rem; font-weight: 500; }
+  .topbar { background: var(--topbar-bg); color: rgb(255 255 255 / .9); font-size: .75rem; font-weight: 500; }
   .topbar-in { display: flex; align-items: center; gap: 24px; height: 34px; }
   .topbar-date, .topbar-social { display: none; }
   .topbar-data { display: flex; gap: 16px; list-style: none; margin: 0; padding: 0; white-space: nowrap; overflow: hidden; }
@@ -182,7 +182,7 @@ const path = Astro.url.pathname;
     display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px;
     font-size: .86rem; font-weight: 700; white-space: nowrap; color: var(--text); transition: background .15s, color .15s;
   }
-  .nav-list a:hover { background: var(--bg-muted); }
+  .nav-list a:hover { background: var(--bg-muted); color: var(--accent); }
   .nav-list a[aria-current='page'] { background: var(--accent); color: var(--on-accent); }
   .navbar-search { display: none; }
 

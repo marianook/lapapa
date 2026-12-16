@@ -19,10 +19,10 @@ const { image, seed, ratio = '16 / 9', label, eager = false, sizes = '100vw', cl
 let h = 0;
 for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
 const palettes = [
-  ['#32364d', '#535367'],
-  ['#454a5e', '#32364d'],
-  ['#2a2d41', '#454a5e'],
-  ['#3a3e56', '#22253a'],
+  ['#1f1f23', '#3a3a40'],
+  ['#2a2a2e', '#18181b'],
+  ['#26262a', '#3f3f45'],
+  ['#333338', '#1c1c1f'],
 ];
 const [c1, c2] = palettes[h % palettes.length];
 const angle = 110 + (h % 70);

@@ -13,20 +13,24 @@
   --navy-800: #454a5e;
   --navy-700: #535367;
 
-  /* Neutros derivados */
-  --gray-50: #f7f7f9;
-  --gray-100: #efeff3;
-  --gray-200: #e2e3e9;
-  --gray-300: #c9cad3;
-  --gray-500: #7c7f8f;
-  --gray-600: #5d6070;
+  /* Neutros (grises neutros, sin tinte azul, para que el rojo resalte) */
+  --gray-50: #f6f6f7;
+  --gray-100: #eeeef0;
+  --gray-200: #e3e3e6;
+  --gray-300: #c8c8cd;
+  --gray-500: #74747c;
+  --gray-600: #57575f;
 
-  /* Roles (tema claro) */
+  /* Carbón: franjas oscuras (pie, Opinión, encabezado de temas) */
+  --ink: #141416;
+  --ink-soft: #1f1f23;
+
+  /* Roles (tema claro: el predeterminado) */
   --bg: #ffffff;
   --bg-soft: var(--gray-50);
   --bg-muted: var(--gray-100);
   --surface: #ffffff;
-  --text: #1f2233;
+  --text: #17171a;
   --text-soft: var(--gray-600);
   --text-faint: var(--gray-500);
   --border: var(--gray-200);
@@ -34,7 +38,8 @@
   --accent-hover: var(--red-600);
   --on-accent: #ffffff;
   --link: var(--red-700);
-  --inverse-bg: var(--navy-900);
+  --topbar-bg: var(--red-700);
+  --inverse-bg: var(--ink);
   --inverse-text: #ffffff;
 
   --font: 'Montserrat Variable', 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -42,8 +47,8 @@
   --radius-s: 6px;
   --radius: 10px;
   --radius-l: 16px;
-  --shadow: 0 1px 2px rgb(31 34 51 / 0.06), 0 4px 16px rgb(31 34 51 / 0.06);
-  --shadow-l: 0 10px 40px rgb(31 34 51 / 0.14);
+  --shadow: 0 1px 2px rgb(20 20 22 / 0.06), 0 4px 16px rgb(20 20 22 / 0.07);
+  --shadow-l: 0 10px 40px rgb(20 20 22 / 0.16);
 
   --container: 1240px;
   --gutter: clamp(16px, 4vw, 32px);
@@ -52,20 +57,25 @@
   color-scheme: light;
 }
 
+/* Tema oscuro: gris carbón neutro, solo si el lector lo elige */
 :root[data-theme='dark'] {
-  --bg: #16182a;
-  --bg-soft: #1c1f33;
-  --bg-muted: #23263d;
-  --surface: #1e2136;
-  --text: #eceef6;
-  --text-soft: #b4b7c8;
-  --text-faint: #8a8da1;
-  --border: #2d3049;
+  --bg: #111113;
+  --bg-soft: #18181b;
+  --bg-muted: #232327;
+  --surface: #1b1b1e;
+  --text: #ededef;
+  --text-soft: #b4b4bb;
+  --text-faint: #86868e;
+  --border: #2b2b30;
+  --gray-300: #3a3a40;
   --accent: var(--red-500);
   --accent-hover: #ff5a57;
   --link: #ff6b68;
-  --inverse-bg: #0f1120;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+  --ink: #09090a;
+  --ink-soft: #151517;
+  --topbar-bg: #09090a;
+  --inverse-bg: var(--ink);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
   color-scheme: dark;
 }
 
@@ -128,7 +138,7 @@ a:hover .headline-link, .headline-link:hover { background-size: 100% 2px; }
 .section { padding-block: clamp(28px, 5vw, 48px); }
 .section-head {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin-bottom: 20px; padding-bottom: 6px; border-bottom: 2px solid var(--text);
+  margin-bottom: 20px; padding-bottom: 6px; border-bottom: 2px solid var(--accent);
 }
 .section-title {
   display: flex; align-items: center; gap: 10px;
