@@ -25,11 +25,12 @@ const importadas = Object.values(
 export const usingRealContent = importadas.length > 0;
 
 /** Orden de las secciones en el menú (las que no figuran van al final). */
-const ORDEN = ['tucuman', 'politica', 'nacionales', 'policiales', 'actualidad', 'economia', 'deportes', 'cultura', 'espectaculos', 'educacion', 'comunidad', 'opinion'];
+const ORDEN = ['tucuman', 'politica', 'nacionales', 'internacional', 'policiales', 'actualidad', 'economia', 'deportes', 'cultura', 'espectaculos', 'educacion', 'comunidad', 'opinion'];
 const DESCRIPCIONES: Record<string, string> = {
   tucuman: 'Lo que pasa en San Miguel de Tucumán y en toda la provincia.',
   politica: 'Gobierno, Legislatura, municipios y elecciones.',
   nacionales: 'Las noticias del país que importan en Tucumán.',
+  internacional: 'Lo que pasa en el mundo, contado desde Tucumán.',
   policiales: 'Seguridad, justicia y hechos policiales.',
   actualidad: 'La agenda del día, al instante.',
   economia: 'Producción, empleo, precios y el bolsillo de los tucumanos.',
@@ -37,12 +38,29 @@ const DESCRIPCIONES: Record<string, string> = {
   cultura: 'Agenda, música, arte y espectáculos.',
 };
 
+/**
+ * Sección nueva "Internacional" (no existe en Netfan). Hasta que la redacción
+ * la elija desde un panel propio, se asigna sola: notas de Actualidad o
+ * Nacionales cuyo título habla de otro país y no de la Argentina ni de Tucumán.
+ */
+const MUNDO = /\b(China|chin[oa]s?|Estados Unidos|EE\.? ?UU|Washington|Trump|Brasil|Lula|R[ií]o de Janeiro|S[aã]o Paulo|Chile|Boric|Kast|Uruguay|Paraguay|Bolivia|Per[uú]|Venezuela|Maduro|Colombia|M[eé]xico|Ecuador|Cuba|Espa[ñn]a|Madrid|Francia|Par[ií]s|Italia|Roma|Vaticano|Alemania|Reino Unido|Londres|Rusia|Putin|Ucrania|Zelenski|Israel|Gaza|Ir[aá]n|Jap[oó]n|India|Corea|Europa|europe[oa]s?|Uni[oó]n Europea|ONU|OTAN|G20|terremoto|tsunami|hurac[aá]n|mundial(?!ista)|internacional(?:es)?)\b/i;
+const MUNDO_BAJADA = /\b(estadounidense|brasileñ[oa]|chilen[oa]|español[a]?|frances[a]?|italian[oa]|británic[oa]|rus[oa]|chin[oa]|mundial|del mundo)\b/i;
+const LOCAL = /\b(Argentin[ao]s?|la Argentina|Milei|Caputo|Bullrich|Kicillof|Cristina|Macri|Massa|Francos|Sturzenegger|Tucum[aá]n|tucuman[oa]s?|Jaldo|Chahla|Congreso|Diputados|Senado|Naci[oó]n|riesgo pa[ií]s|d[oó]lar|AFA|Selecci[oó]n|Malvinas)\b/i;
+function seccionDe(n: NetfanNota): { slug: string; name: string } {
+  if (n.category === 'actualidad' || n.category === 'nacionales') {
+    const titulo = n.title.replace(/turistas argentinos/i, '');
+    const mundo = MUNDO.test(n.title) || MUNDO_BAJADA.test(n.excerpt);
+    if (mundo && !LOCAL.test(titulo)) return { slug: 'internacional', name: 'Internacional' };
+  }
+  return { slug: n.category, name: n.categoryName };
+}
+
 function fromNetfan(n: NetfanNota, i: number, recientes: number): Article {
   return {
     slug: `${n.id}/${n.url.split('/').pop()}`,
     title: n.title,
     excerpt: n.excerpt,
-    category: n.category,
+    category: seccionDe(n).slug,
     author: 'redaccion',
     date: n.date,
     image: n.image ? { src: n.image.src, alt: n.image.alt } : { alt: n.title },
@@ -66,7 +84,7 @@ const articles: Article[] = usingRealContent
 const categories: Category[] = usingRealContent
   ? (() => {
       const nombres = new Map<string, string>();
-      importadas.forEach((n) => nombres.set(n.category, n.categoryName));
+      importadas.forEach((n) => { const sec = seccionDe(n); nombres.set(sec.slug, sec.name); });
       const rank = (s: string) => (ORDEN.indexOf(s) + 1 || 99);
       return [...nombres.entries()]
         .sort((a, b) => rank(a[0]) - rank(b[0]))
