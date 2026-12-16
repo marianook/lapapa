@@ -4,6 +4,24 @@ Uso: python3 scripts/preview-relativo.py dist salida/
 import os, re, shutil, sys
 src, out = sys.argv[1], sys.argv[2]
 shutil.rmtree(out, ignore_errors=True); shutil.copytree(src, out)
+
+# Solo en la vista previa: /nota/ID/titulo-largo -> /nota/ID (menos datos para subir)
+nota_dir = os.path.join(out, 'nota')
+if os.path.isdir(nota_dir):
+    for nid in os.listdir(nota_dir):
+        d = os.path.join(nota_dir, nid)
+        if nid.isdigit() and os.path.isdir(d):
+            for sub in os.listdir(d):
+                sd = os.path.join(d, sub)
+                if os.path.isdir(sd):
+                    shutil.move(os.path.join(sd, 'index.html'), os.path.join(d, 'index.html'))
+                    shutil.rmtree(sd)
+    for root, _, files in os.walk(out):
+        for f in files:
+            if f.endswith('.html'):
+                fp = os.path.join(root, f); t = open(fp, encoding='utf-8').read()
+                t2 = re.sub(r'(href=")/nota/(\d+)/[^"/?#]+/?', r'\1/nota/\2', t)
+                if t2 != t: open(fp, 'w', encoding='utf-8').write(t2)
 STATIC = ('_astro/', 'brand/', 'favicon.svg', 'rss.xml')
 
 def rel(path, prefix):
@@ -41,9 +59,10 @@ renames = {}
 os.rename(os.path.join(out, '_astro'), os.path.join(out, 'assets'))
 renames['_astro/'] = 'assets/'
 for f in os.listdir(os.path.join(out, 'assets')):
-    if f.startswith('_'):
-        os.rename(os.path.join(out, 'assets', f), os.path.join(out, 'assets', 'p' + f))
-        renames[f] = 'p' + f
+    if f.startswith('_') or '..' in f:
+        nuevo = 'p' + re.sub(r'\.{2,}', '.', f.lstrip('_'))
+        os.rename(os.path.join(out, 'assets', f), os.path.join(out, 'assets', nuevo))
+        renames[f] = nuevo
 for root, _, files in os.walk(out):
     for f in files:
         if f.endswith(('.html', '.css', '.js')):
