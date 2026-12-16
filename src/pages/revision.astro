@@ -1,0 +1,72 @@
+---
+/**
+ * Página de control interna: lista las notas importadas con enlace a la
+ * original (lapapa.com.ar) y a la nueva, para comparar. No se indexa ni se
+ * enlaza desde el sitio.
+ */
+import Base from '../layouts/Base.astro';
+import { getAllArticles, getCategory, usingRealContent } from '../lib/news';
+import { formatDateTimeShort } from '../lib/format';
+
+const notas = getAllArticles();
+const secciones = new Map<string, number>();
+notas.forEach((n) => secciones.set(n.category, (secciones.get(n.category) ?? 0) + 1));
+const conFoto = notas.filter((n) => n.image.src).length;
+const ORIGEN = 'https://lapapa.com.ar';
+---
+<Base title="Revisión de notas importadas" showTicker={false}>
+  <section class="container section rev">
+    <p class="kicker">Uso interno</p>
+    <h1>Revisión de notas importadas</h1>
+    {usingRealContent ? (
+      <p class="intro">
+        Estas son las <strong>{notas.length} notas</strong> que el sitio nuevo trae de lapapa.com.ar.
+        Abrí la original y la nueva de cada una para comparar título, texto, foto y fecha.
+      </p>
+    ) : (
+      <p class="intro">El sitio está mostrando contenido de demostración: todavía no hay notas importadas.</p>
+    )}
+
+    <ul class="stats">
+      <li><strong>{notas.length}</strong> notas</li>
+      <li><strong>{conFoto}</strong> con foto</li>
+      {[...secciones.entries()].map(([s, n]) => <li><strong>{n}</strong> {getCategory(s)?.name ?? s}</li>)}
+    </ul>
+
+    <ol class="list">
+      {notas.map((n) => {
+        const id = n.slug.split('/')[0];
+        return (
+          <li>
+            <span class="meta">{getCategory(n.category)?.name} · {formatDateTimeShort(n.date)} · Nº {id}</span>
+            <span class="t">{n.title}</span>
+            <span class="links">
+              <a href={`${ORIGEN}/nota/${n.slug}`} target="_blank" rel="noopener">Ver original</a>
+              <a href={`/nota/${n.slug}`} target="_blank" class="new">Ver nueva</a>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+</Base>
+
+<style>
+  .rev { max-width: 900px; }
+  h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -.03em; margin: 6px 0 10px; }
+  .intro { color: var(--text-soft); max-width: 62ch; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 20px 0; }
+  .stats li { padding: 8px 14px; border-radius: 999px; background: var(--bg-muted); font-size: .85rem; }
+  .list { list-style: none; margin: 0; padding: 0; counter-reset: n; }
+  .list li { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .meta { font-size: .78rem; color: var(--text-faint); font-weight: 600; }
+  .t { font-weight: 700; line-height: 1.3; }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .links a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: .85rem; font-weight: 700; background: var(--bg-muted); }
+  .links a.new { background: var(--accent); color: var(--on-accent); }
+  @media (min-width: 768px) {
+    .list li { grid-template-columns: 1fr auto; align-items: center; column-gap: 20px; }
+    .meta, .t { grid-column: 1; }
+    .links { grid-column: 2; grid-row: 1 / span 2; }
+  }
+</style>
