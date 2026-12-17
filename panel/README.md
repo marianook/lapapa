@@ -1,0 +1,45 @@
+# Panel de La Papa Noticias
+
+Panel de la redacción hecho con [Payload CMS](https://payloadcms.com) (Next.js). Acá se cargan las notas; al publicar, el sitio (carpeta raíz del repositorio) se vuelve a armar solo.
+
+## Qué tiene
+
+- **Notas**: volanta, título, bajada, foto con epígrafe, texto con editor, sección, temas, autor o firma, "Destacar en portada", "Último momento" y fecha de publicación. Guardado automático y borradores.
+- **Roles**: Administrador (todo), Editor (publica) y Periodista (escribe y guarda borradores, no publica; edita solo sus notas). El primer usuario que se crea queda como Administrador.
+- **Secciones** (se cargan solas la primera vez), **Fotos** (se achican solas a 400, 800 y 1600 px en WebP) y **Portada** ("Temas del día" elegidos a mano).
+- Todo en español, con la marca de La Papa. Las notas nuevas se numeran desde 50001 para no chocar con las de Netfan.
+
+## Ponerlo en Vercel
+
+1. **Proyecto nuevo**: en Vercel, *Add New → Project*, elegir este mismo repositorio y en **Root Directory** poner `panel`. Framework: Next.js.
+2. **Base de datos**: en el proyecto del panel, pestaña **Storage → Create Database → Neon (Postgres)**, plan gratuito, y conectarla al proyecto. Vercel agrega `DATABASE_URL` sola.
+3. **Fotos**: en **Storage → Create → Blob**, conectarlo al proyecto. Vercel agrega `BLOB_READ_WRITE_TOKEN`.
+4. **Variables** (*Settings → Environment Variables*):
+   - `PAYLOAD_SECRET`: una frase larga y secreta (por ejemplo, 40 letras y números al azar).
+   - `SITIO_DEPLOY_HOOK_URL`: en el proyecto **del sitio**, *Settings → Git → Deploy Hooks*, crear uno para la rama `main` y pegar acá la dirección que da.
+5. **Deploy**. Al arrancar, el panel crea las tablas y las secciones solo.
+6. **Crear el primer usuario enseguida**: entrar a `https://<panel>.vercel.app/admin`. El primero que se registra queda como Administrador.
+7. **Conectar el sitio**: en el proyecto **del sitio**, agregar la variable `PANEL_URL` con la dirección del panel (`https://<panel>.vercel.app`, sin barra final) y volver a desplegar.
+
+Desde ese momento, cada vez que se publica, edita o borra una nota publicada, el sitio se actualiza solo en alrededor de un minuto.
+
+## Probarlo en la computadora
+
+```bash
+cd panel
+cp .env.example .env   # y completar PAYLOAD_SECRET
+npm install
+npm run dev            # http://localhost:3000/admin
+```
+
+Sin `DATABASE_URL` usa un archivo SQLite local.
+
+## Si se cambian los campos
+
+Al agregar o cambiar campos hay que generar una migración de Postgres y subirla junto con el cambio:
+
+```bash
+DATABASE_URL=postgres://... npm run payload migrate:create nombre-del-cambio
+```
+
+En Vercel las migraciones se aplican solas al arrancar.

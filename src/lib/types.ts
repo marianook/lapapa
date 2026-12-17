@@ -37,4 +37,6 @@ export interface Article {
   breaking?: boolean;
   opinion?: boolean;
   views: number;
+  /** Firma a mostrar (notas del panel). Si falta, se usa `author`. */
+  byline?: { name: string; role: string };
 }

@@ -17,12 +17,71 @@ interface NetfanNota {
   image: { src: string; alt: string } | null; body: string[]; tags: string[];
 }
 
+// ---------- Notas del panel propio (Payload) ----------
+// Al compilar, si existe la variable PANEL_URL, se traen las notas publicadas del panel.
+const PANEL_URL = (process.env.PANEL_URL ?? import.meta.env.PANEL_URL ?? '').replace(/\/$/, '');
+
+interface PanelNota {
+  id: number | string; numero: number; slug: string; titulo: string; volanta?: string; bajada: string;
+  seccion?: { slug: string; nombre: string; descripcion?: string } | string | null;
+  foto?: { url?: string; alt?: string; credito?: string; sizes?: Record<string, { url?: string | null }> } | null;
+  epigrafe?: string; cuerpoHtml?: string; temas?: string[]; fechaPublicacion?: string; createdAt: string;
+  destacada?: boolean; ultimoMomento?: boolean; firmaPublica?: { nombre: string; cargo: string };
+}
+
+async function traerDelPanel<T>(ruta: string): Promise<T | null> {
+  if (!PANEL_URL) return null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(PANEL_URL + ruta, { signal: AbortSignal.timeout(15000) });
+      if (r.ok) return (await r.json()) as T;
+    } catch {}
+    await new Promise((res) => setTimeout(res, 1000 * (i + 1)));
+  }
+  console.warn(`[panel] No se pudo leer ${ruta}; el sitio se arma sin esos datos.`);
+  return null;
+}
+
+const ahora = Date.now();
+const panelNotas: PanelNota[] =
+  (await traerDelPanel<{ docs: PanelNota[] }>('/api/notas?where[_status][equals]=published&depth=1&limit=300&sort=-fechaPublicacion'))?.docs
+    ?.filter((n) => +new Date(n.fechaPublicacion ?? n.createdAt) <= ahora) ?? [];
+const panelPortada = await traerDelPanel<{ temasDelDia?: string[] }>('/api/globals/portada');
+
+const absoluta = (u?: string | null) => (u ? (u.startsWith('/') ? PANEL_URL + u : u) : undefined);
+
+function fromPanel(n: PanelNota): Article {
+  const sec = typeof n.seccion === 'object' && n.seccion ? n.seccion : null;
+  const foto = n.foto ?? null;
+  return {
+    slug: `${n.numero}/${n.slug}`,
+    title: n.titulo,
+    kicker: n.volanta || undefined,
+    excerpt: n.bajada,
+    category: sec?.slug ?? 'actualidad',
+    author: 'redaccion',
+    byline: { name: n.firmaPublica?.nombre ?? 'Redacción La Papa', role: n.firmaPublica?.cargo || 'Redacción' },
+    date: n.fechaPublicacion ?? n.createdAt,
+    image: foto?.url
+      ? { src: absoluta(foto.sizes?.grande?.url ?? foto.sizes?.tarjeta?.url ?? foto.url), alt: foto.alt ?? n.titulo, caption: n.epigrafe || undefined, credit: foto.credito || undefined }
+      : { alt: n.titulo, caption: n.epigrafe || undefined },
+    body: n.cuerpoHtml ? [n.cuerpoHtml] : [],
+    tags: n.temas ?? [],
+    featured: Boolean(n.destacada),
+    breaking: Boolean(n.ultimoMomento),
+    views: 0,
+  };
+}
+
+/** true cuando hay notas cargadas desde el panel propio. */
+export const usingPanel = panelNotas.length > 0;
+
 const importadas = Object.values(
   import.meta.glob<{ notas: NetfanNota[] }>('../data/netfan.json', { eager: true, import: 'default' }),
 )[0]?.notas ?? [];
 
 /** true cuando el sitio muestra notas reales del diario. */
-export const usingRealContent = importadas.length > 0;
+export const usingRealContent = importadas.length > 0 || usingPanel;
 
 /** Orden de las secciones en el menú (las que no figuran van al final). */
 const ORDEN = ['tucuman', 'politica', 'nacionales', 'internacional', 'policiales', 'actualidad', 'economia', 'deportes', 'cultura', 'espectaculos', 'educacion', 'comunidad', 'opinion'];
@@ -76,8 +135,12 @@ function fromNetfan(n: NetfanNota, i: number, recientes: number): Article {
 const articles: Article[] = usingRealContent
   ? (() => {
       const orden = [...importadas].sort((a, b) => +new Date(b.date) - +new Date(a.date));
-      const limite = +new Date(orden[0].date) - 3 * 3600_000;
-      return orden.map((n, i) => fromNetfan(n, i, limite));
+      const limite = orden.length ? +new Date(orden[0].date) - 3 * 3600_000 : 0;
+      const deNetfan = orden.map((n, i) => fromNetfan(n, i, limite));
+      const delPanel = panelNotas.map(fromPanel);
+      // Si el panel tiene notas destacadas, mandan en la portada
+      if (delPanel.some((a) => a.featured)) deNetfan.forEach((a) => (a.featured = false));
+      return [...delPanel, ...deNetfan];
     })()
   : demo.articles;
 
@@ -85,6 +148,7 @@ const categories: Category[] = usingRealContent
   ? (() => {
       const nombres = new Map<string, string>();
       importadas.forEach((n) => { const sec = seccionDe(n); nombres.set(sec.slug, sec.name); });
+      panelNotas.forEach((n) => { if (typeof n.seccion === 'object' && n.seccion) nombres.set(n.seccion.slug, n.seccion.nombre); });
       const rank = (s: string) => (ORDEN.indexOf(s) + 1 || 99);
       return [...nombres.entries()]
         .sort((a, b) => rank(a[0]) - rank(b[0]))
@@ -209,6 +273,10 @@ export function getByTopic(slug: string): Article[] {
  * Cuando haya CMS, la redacción podrá fijarlos a mano.
  */
 export function getTrendingTopics(limit = 8): Topic[] {
+  // Si la redacción eligió los temas a mano en el panel, se usan esos
+  const elegidos = (panelPortada?.temasDelDia ?? []).map((t) => getTopic(slugify(t))).filter(Boolean) as Topic[];
+  if (elegidos.length) return elegidos.slice(0, limit);
+
   const score = new Map<string, number>();
   getAllArticles().slice(0, 20).forEach((a, i) => {
     for (const name of a.tags) {

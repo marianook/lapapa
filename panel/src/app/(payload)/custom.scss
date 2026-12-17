@@ -1,0 +1,15 @@
+// Colores de La Papa en el panel
+:root {
+  --lapapa-rojo: #c12026;
+  --lapapa-rojo-hover: #a81b21;
+}
+
+.btn--style-primary {
+  background-color: var(--lapapa-rojo) !important;
+  color: #fff !important;
+  &:hover, &:focus-visible { background-color: var(--lapapa-rojo-hover) !important; }
+}
+
+.nav__link.active, .nav__link:focus-visible { box-shadow: inset 3px 0 0 var(--lapapa-rojo); }
+
+.login .form-header h1, .template-minimal h1 { letter-spacing: -.02em; }
