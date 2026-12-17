@@ -5,10 +5,10 @@
  */
 import { CLIMA_URL, DOLAR_URL, parseClima, parseDolares, type Clima, type Cotizacion } from './live-format';
 
-async function getJson(url: string, intentos = 3): Promise<unknown> {
+async function getJson(url: string, intentos = 6): Promise<unknown> {
   for (let i = 0; i < intentos; i++) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
       if (res.ok) return await res.json();
     } catch {}
     await new Promise((r) => setTimeout(r, 800 * (i + 1)));
