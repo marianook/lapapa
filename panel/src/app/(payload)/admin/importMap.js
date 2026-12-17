@@ -1,3 +1,4 @@
+import { ContadorTitulo as ContadorTitulo_386a6641a2d87d2ad44cff859c071b91 } from '../../../components/ContadorTitulo'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -21,13 +22,17 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { VerEnSitio as VerEnSitio_dd047a58a995b2ffc219459e0e0d6d29 } from '../../../components/VerEnSitio'
 import { Icono as Icono_aa2d07ae0209aa27f78e944315213d64 } from '../../../components/Marca'
 import { Logo as Logo_aa2d07ae0209aa27f78e944315213d64 } from '../../../components/Marca'
+import { TemaToggle as TemaToggle_f1c569388b70b907d520dc627dd5eb7f } from '../../../components/TemaToggle'
+import { Inicio as Inicio_14382169a5b32d2fa50478df9664f055 } from '../../../components/Inicio'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/components/ContadorTitulo#ContadorTitulo": ContadorTitulo_386a6641a2d87d2ad44cff859c071b91,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -51,8 +56,11 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/VerEnSitio#VerEnSitio": VerEnSitio_dd047a58a995b2ffc219459e0e0d6d29,
   "/components/Marca#Icono": Icono_aa2d07ae0209aa27f78e944315213d64,
   "/components/Marca#Logo": Logo_aa2d07ae0209aa27f78e944315213d64,
+  "/components/TemaToggle#TemaToggle": TemaToggle_f1c569388b70b907d520dc627dd5eb7f,
+  "/components/Inicio#Inicio": Inicio_14382169a5b32d2fa50478df9664f055,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
 }

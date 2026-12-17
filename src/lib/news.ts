@@ -73,6 +73,36 @@ function fromPanel(n: PanelNota): Article {
   };
 }
 
+// ---------- Publicidades del panel ----------
+export interface Aviso {
+  id: string; ubicaciones: string[]; tipo: 'imagen' | 'codigo';
+  img?: string; imgCel?: string; alt: string; clic?: string; codigo?: string;
+  desde?: string | null; hasta?: string | null; peso: number;
+}
+interface PanelAviso {
+  id: number | string; nombre: string; anunciante?: string; ubicaciones?: string[]; tipo?: 'imagen' | 'codigo';
+  imagen?: { url?: string; alt?: string } | null; imagenCelular?: { url?: string } | null; enlace?: string; codigo?: string;
+  desde?: string | null; hasta?: string | null; peso?: number;
+}
+/** Avisos activos y no vencidos. El navegador elige cuál mostrar según las fechas y la frecuencia. */
+export const avisos: Aviso[] =
+  ((await traerDelPanel<{ docs: PanelAviso[] }>('/api/publicidades?where[activa][equals]=true&depth=1&limit=100'))?.docs ?? [])
+    .filter((a) => !a.hasta || +new Date(a.hasta) > ahora)
+    .filter((a) => (a.tipo === 'codigo' ? Boolean(a.codigo) : Boolean(a.imagen?.url)))
+    .map((a) => ({
+      id: String(a.id),
+      ubicaciones: a.ubicaciones ?? [],
+      tipo: a.tipo === 'codigo' ? 'codigo' : 'imagen',
+      img: absoluta(a.imagen?.url),
+      imgCel: absoluta(a.imagenCelular?.url),
+      alt: a.imagen?.alt || a.anunciante || a.nombre,
+      clic: a.enlace ? `${PANEL_URL}/api/publicidades/${a.id}/clic` : undefined,
+      codigo: a.tipo === 'codigo' ? a.codigo : undefined,
+      desde: a.desde ?? null,
+      hasta: a.hasta ?? null,
+      peso: Math.max(1, Math.min(10, a.peso ?? 1)),
+    }));
+
 /** true cuando hay notas cargadas desde el panel propio. */
 export const usingPanel = panelNotas.length > 0;
 

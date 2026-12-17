@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import Ticker from '../components/Ticker.astro';
 import TrendingTopics from '../components/TrendingTopics.astro';
 import Footer from '../components/Footer.astro';
+import Avisos from '../components/Avisos.astro';
 import { site } from '../lib/site';
 
 interface Props {
@@ -65,6 +66,7 @@ const indexable = import.meta.env.PUBLIC_INDEXAR === 'true';
       <slot />
     </main>
     <Footer />
+    <Avisos />
 
     <script>
       // Precarga al tocar: en el celular no hay "pasar el mouse", así que la

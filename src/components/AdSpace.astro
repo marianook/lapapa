@@ -14,7 +14,7 @@ interface Props {
 const { format = 'banner', class: cls } = Astro.props;
 const sizes = { banner: '320×100 · 728×90', caja: '300×250', nota: '300×250 · 728×90' };
 ---
-<div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial">
+<div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format}>
   <slot>
     <span class="esp-label">Publicidad</span>
     <span class="esp-size">{sizes[format]}</span>
@@ -30,6 +30,15 @@ const sizes = { banner: '320×100 · 728×90', caja: '300×250', nota: '300×250
   :global([data-theme='dark']) .esp { border-color: var(--border); }
   .esp-label { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
   .esp-size { font-size: .68rem; opacity: .75; }
+  /* Con aviso cargado: sin borde punteado, la imagen ocupa el espacio */
+  .esp.is-lleno { display: block; min-height: 0; background: none; border: 0; padding: 0; }
+  .esp :global(.esp-aviso) { position: relative; display: block; }
+  .esp :global(.esp-aviso img) { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+  .esp :global(.esp-marca) {
+    position: absolute; top: 6px; right: 6px; padding: 2px 6px; border-radius: 4px;
+    background: rgb(0 0 0 / .55); color: #fff; font-size: .6rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  }
+  .esp--caja.is-lleno, .esp--nota.is-lleno { text-align: center; }
   .esp--banner { min-height: 100px; }
   .esp--caja { min-height: 250px; }
   .esp--nota { min-height: 250px; }

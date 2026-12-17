@@ -19,6 +19,8 @@ export const Notas: CollectionConfig = {
     listSearchableFields: ['titulo', 'bajada', 'volanta'],
     group: 'Contenido',
     description: 'Escribí, guardá como borrador y publicá. El sitio se actualiza solo en alrededor de un minuto.',
+    // Botón "Vista previa": muestra la nota (aunque sea borrador) con el aspecto del sitio
+    preview: (doc) => (doc?.id ? `/vista-previa/${doc.id}` : null),
   },
   defaultSort: '-fechaPublicacion',
   versions: {
@@ -46,6 +48,7 @@ export const Notas: CollectionConfig = {
       ],
     },
     { name: 'titulo', type: 'text', required: true, label: 'Título', maxLength: 180 },
+    { name: 'contadorTitulo', type: 'ui', admin: { components: { Field: '/components/ContadorTitulo#ContadorTitulo' } } },
     { name: 'bajada', type: 'textarea', required: true, label: 'Bajada', maxLength: 400, admin: { description: 'Resumen de dos o tres líneas. Es lo que aparece en la portada y al compartir.' } },
     {
       type: 'row',
@@ -73,6 +76,13 @@ export const Notas: CollectionConfig = {
     },
 
     // ---------- Barra lateral ----------
+    { name: 'verEnSitio', type: 'ui', admin: { position: 'sidebar', components: { Field: '/components/VerEnSitio#VerEnSitio' } } },
+    {
+      name: 'enRevision',
+      type: 'checkbox',
+      label: 'Enviar a revisión',
+      admin: { position: 'sidebar', description: 'Avisa a los editores que la nota está lista para publicar. Aparece en el Inicio del panel.' },
+    },
     {
       name: 'fechaPublicacion',
       type: 'date',
@@ -131,6 +141,7 @@ export const Notas: CollectionConfig = {
         if (data._status === 'published' && !puedePublicar(req.user?.rol) && originalDoc?._status !== 'published') {
           throw new APIError('Tu usuario puede guardar borradores, pero la publicación la hace un editor.', 403, null, true)
         }
+        if (data._status === 'published') data.enRevision = false
         if (operation === 'create' && !data.numero) {
           const { docs } = await req.payload.find({ collection: 'notas', sort: '-numero', limit: 1, draft: true, req, depth: 0 })
           data.numero = Math.max(PRIMER_NUMERO - 1, docs[0]?.numero ?? 0) + 1

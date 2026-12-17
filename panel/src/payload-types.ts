@@ -70,6 +70,7 @@ export interface Config {
     notas: Nota;
     secciones: Seccione;
     media: Media;
+    publicidades: Publicidade;
     users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -81,6 +82,7 @@ export interface Config {
     notas: NotasSelect<false> | NotasSelect<true>;
     secciones: SeccionesSelect<false> | SeccionesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    publicidades: PublicidadesSelect<false> | PublicidadesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -168,6 +170,10 @@ export interface Nota {
    * Escribí un tema y apretá Enter. Usá siempre el mismo nombre: "Elecciones 2027", no a veces "Comicios".
    */
   temas?: string[] | null;
+  /**
+   * Avisa a los editores que la nota está lista para publicar. Aparece en el Inicio del panel.
+   */
+  enRevision?: boolean | null;
   fechaPublicacion?: string | null;
   destacada?: boolean | null;
   /**
@@ -308,6 +314,57 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Avisos que aparecen en los espacios del sitio. Se muestran solo entre las fechas elegidas; si hay varios en el mismo lugar, se van alternando.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "publicidades".
+ */
+export interface Publicidade {
+  id: number;
+  /**
+   * Para identificarlo en el panel. Ej.: Supermercado X — diciembre
+   */
+  nombre: string;
+  anunciante?: string | null;
+  ubicaciones: ('banner' | 'caja' | 'nota')[];
+  tipo?: ('imagen' | 'codigo') | null;
+  /**
+   * Banner: 1456×180 · Caja: 600×500 · En nota: 1456×180
+   */
+  imagen?: (number | null) | Media;
+  /**
+   * Banner: 640×200 · Caja y en nota: 600×500. Si falta, se usa la de computadora.
+   */
+  imagenCelular?: (number | null) | Media;
+  /**
+   * Dirección completa, con https://. Ej.: https://www.anunciante.com.ar
+   */
+  enlace?: string | null;
+  /**
+   * Pegá el código tal cual te lo da Google AdSense u otra red de avisos.
+   */
+  codigo?: string | null;
+  /**
+   * Destildala para pausar el aviso sin borrarlo.
+   */
+  activa?: boolean | null;
+  desde?: string | null;
+  /**
+   * Vacío: sin fecha de fin.
+   */
+  hasta?: string | null;
+  /**
+   * Si comparte lugar con otros avisos: 1 = normal, 3 = sale el triple de veces.
+   */
+  peso?: number | null;
+  /**
+   * Veces que tocaron el aviso.
+   */
+  clics?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -342,6 +399,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'publicidades';
+        value: number | Publicidade;
       } | null)
     | ({
         relationTo: 'users';
@@ -403,6 +464,7 @@ export interface NotasSelect<T extends boolean = true> {
   cuerpo?: T;
   cuerpoHtml?: T;
   temas?: T;
+  enRevision?: T;
   fechaPublicacion?: T;
   destacada?: T;
   ultimoMomento?: T;
@@ -480,6 +542,27 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "publicidades_select".
+ */
+export interface PublicidadesSelect<T extends boolean = true> {
+  nombre?: T;
+  anunciante?: T;
+  ubicaciones?: T;
+  tipo?: T;
+  imagen?: T;
+  imagenCelular?: T;
+  enlace?: T;
+  codigo?: T;
+  activa?: T;
+  desde?: T;
+  hasta?: T;
+  peso?: T;
+  clics?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

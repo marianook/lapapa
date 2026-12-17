@@ -1,0 +1,95 @@
+import type { ServerProps } from 'payload'
+import React from 'react'
+
+const TZ = 'America/Argentina/Tucuman'
+const hora = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ }).replace('.', '') : ''
+
+type NotaFila = { id: number | string; titulo?: string; updatedAt?: string; fechaPublicacion?: string; _status?: string; seccion?: { nombre?: string } | null; firmaPublica?: { nombre?: string } }
+
+function Lista({ titulo, notas, vacio, verTodas }: { titulo: string; notas: NotaFila[]; vacio: string; verTodas?: string }) {
+  return (
+    <section className="lp-inicio__lista">
+      <div className="lp-inicio__lista-head">
+        <h2>{titulo}</h2>
+        {verTodas && <a href={verTodas}>Ver todas</a>}
+      </div>
+      {notas.length === 0 ? (
+        <p className="lp-inicio__vacio">{vacio}</p>
+      ) : (
+        <ul>
+          {notas.map((n) => (
+            <li key={n.id}>
+              <a href={`/admin/collections/notas/${n.id}`}>
+                <span className="lp-inicio__titulo">{n.titulo || 'Sin título'}</span>
+                <span className="lp-inicio__meta">
+                  {[n.seccion?.nombre, n.firmaPublica?.nombre, hora(n._status === 'published' ? n.fechaPublicacion : n.updatedAt)].filter(Boolean).join(' · ')}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** Pantalla de inicio del panel, pensada para el día a día de la redacción. */
+export async function Inicio({ payload, user }: ServerProps) {
+  if (!user) return null
+  const u = user as unknown as { id: number | string; nombre?: string; rol?: string }
+  const editor = u.rol === 'admin' || u.rol === 'editor'
+  const base = { user, overrideAccess: false, depth: 1 } as const
+
+  const inicioDelDia = new Date(new Date().toLocaleString('en-US', { timeZone: TZ }))
+  inicioDelDia.setHours(0, 0, 0, 0)
+
+  const [publicadasHoy, borradores, enRevision, ultimas, misBorradores, avisos] = await Promise.all([
+    payload.count({ collection: 'notas', where: { and: [{ _status: { equals: 'published' } }, { fechaPublicacion: { greater_than_equal: inicioDelDia.toISOString() } }] }, user, overrideAccess: false }),
+    payload.count({ collection: 'notas', where: { _status: { equals: 'draft' } }, user, overrideAccess: false }),
+    payload.find({ ...base, collection: 'notas', draft: true, where: { and: [{ _status: { equals: 'draft' } }, { enRevision: { equals: true } }] }, sort: '-updatedAt', limit: 8 }),
+    payload.find({ ...base, collection: 'notas', where: { _status: { equals: 'published' } }, sort: '-fechaPublicacion', limit: 6 }),
+    payload.find({ ...base, collection: 'notas', draft: true, where: { and: [{ _status: { equals: 'draft' } }, { autor: { equals: u.id } }] }, sort: '-updatedAt', limit: 6 }),
+    editor ? payload.count({ collection: 'publicidades', where: { activa: { equals: true } }, user, overrideAccess: false }) : Promise.resolve({ totalDocs: 0 }),
+  ])
+
+  const nombre = (u.nombre || '').split(' ')[0]
+  const hoy = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ })
+
+  return (
+    <div className="lp-inicio">
+      <header className="lp-inicio__head">
+        <div>
+          <p className="lp-inicio__fecha">{hoy.charAt(0).toUpperCase() + hoy.slice(1)}</p>
+          <h1>{nombre ? `Hola, ${nombre}` : 'Hola'}</h1>
+        </div>
+        <a className="lp-inicio__escribir" href="/admin/collections/notas/create">
+          <span aria-hidden="true">＋</span> Escribir una nota
+        </a>
+      </header>
+
+      <div className="lp-inicio__stats">
+        <a href="/admin/collections/notas?where[_status][equals]=published"><strong>{publicadasHoy.totalDocs}</strong><span>publicadas hoy</span></a>
+        <a href="/admin/collections/notas?where[enRevision][equals]=true" className={enRevision.totalDocs ? 'lp-alerta' : ''}><strong>{enRevision.totalDocs}</strong><span>esperando revisión</span></a>
+        <a href="/admin/collections/notas?where[_status][equals]=draft"><strong>{borradores.totalDocs}</strong><span>borradores</span></a>
+        {editor && <a href="/admin/collections/publicidades"><strong>{avisos.totalDocs}</strong><span>avisos activos</span></a>}
+      </div>
+
+      <div className="lp-inicio__grid">
+        {editor ? (
+          <Lista titulo="Esperando revisión" notas={enRevision.docs as NotaFila[]} vacio="No hay notas pendientes. Cuando un periodista envíe una a revisión, aparece acá." verTodas="/admin/collections/notas?where[enRevision][equals]=true" />
+        ) : (
+          <Lista titulo="Mis borradores" notas={misBorradores.docs as NotaFila[]} vacio="No tenés borradores. Tocá «Escribir una nota» para empezar." />
+        )}
+        <Lista titulo="Últimas publicadas" notas={ultimas.docs as NotaFila[]} vacio="Todavía no hay notas publicadas desde el panel." verTodas="/admin/collections/notas" />
+      </div>
+
+      <nav className="lp-inicio__atajos" aria-label="Accesos directos">
+        {editor && <a href="/admin/globals/portada">Temas del día</a>}
+        {editor && <a href="/admin/collections/publicidades/create">Cargar una publicidad</a>}
+        <a href="/admin/collections/media">Fotos</a>
+        {process.env.NEXT_PUBLIC_SITIO_URL && <a href={process.env.NEXT_PUBLIC_SITIO_URL} target="_blank" rel="noopener">Ver el sitio ↗</a>}
+      </nav>
+    </div>
+  )
+}

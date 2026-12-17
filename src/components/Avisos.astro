@@ -1,0 +1,56 @@
+---
+/**
+ * Publicidades cargadas en el panel. Se incluyen los avisos activos en la
+ * página y el navegador elige cuál mostrar en cada espacio: respeta las fechas
+ * (desde/hasta), alterna entre varios del mismo lugar según su frecuencia y
+ * cuenta los clics a través del panel.
+ */
+import { avisos } from '../lib/news';
+---
+{avisos.length > 0 && (
+  <>
+    <script type="application/json" id="lp-avisos" set:html={JSON.stringify(avisos).replace(/</g, '\\u003c')} />
+    <script>
+      interface Aviso { id: string; ubicaciones: string[]; tipo: 'imagen' | 'codigo'; img?: string; imgCel?: string; alt: string; clic?: string; codigo?: string; desde?: string | null; hasta?: string | null; peso: number }
+      let lista: Aviso[] = [];
+      try { lista = JSON.parse(document.getElementById('lp-avisos')?.textContent || '[]'); } catch {}
+      const ahora = Date.now();
+      const vigentes = lista.filter((a) => (!a.desde || +new Date(a.desde) <= ahora) && (!a.hasta || +new Date(a.hasta) > ahora));
+      const usados = new Set<string>();
+
+      function elegir(lugar: string): Aviso | undefined {
+        // No repetir el mismo aviso en dos espacios de una misma página, si hay alternativas
+        let opciones = vigentes.filter((a) => a.ubicaciones.includes(lugar));
+        const sinUsar = opciones.filter((a) => !usados.has(a.id));
+        if (sinUsar.length) opciones = sinUsar;
+        const total = opciones.reduce((s, a) => s + a.peso, 0);
+        let r = Math.random() * total;
+        for (const a of opciones) { r -= a.peso; if (r <= 0) return a; }
+        return opciones[0];
+      }
+
+      function codigo(el: HTMLElement, html: string) {
+        el.innerHTML = html;
+        // Los <script> insertados como texto no se ejecutan: se vuelven a crear
+        el.querySelectorAll('script').forEach((viejo) => {
+          const nuevo = document.createElement('script');
+          for (const at of Array.from(viejo.attributes)) nuevo.setAttribute(at.name, at.value);
+          nuevo.textContent = viejo.textContent;
+          viejo.replaceWith(nuevo);
+        });
+      }
+
+      document.querySelectorAll<HTMLElement>('[data-esp]').forEach((esp) => {
+        const a = elegir(esp.dataset.esp!);
+        if (!a) return;
+        usados.add(a.id);
+        esp.classList.add('is-lleno');
+        if (a.tipo === 'codigo' && a.codigo) { codigo(esp, a.codigo); return; }
+        const img = `<picture>${a.imgCel ? `<source media="(max-width: 599px)" srcset="${a.imgCel}">` : ''}<img src="${a.img}" alt="${a.alt.replace(/"/g, '&quot;')}" loading="lazy" decoding="async"></picture>`;
+        esp.innerHTML = a.clic
+          ? `<a class="esp-aviso" href="${a.clic}" target="_blank" rel="sponsored noopener">${img}<span class="esp-marca">Publicidad</span></a>`
+          : `<div class="esp-aviso">${img}<span class="esp-marca">Publicidad</span></div>`;
+      });
+    </script>
+  </>
+)}

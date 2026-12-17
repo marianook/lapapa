@@ -1,0 +1,120 @@
+import type { CollectionConfig } from 'payload'
+import { avisarAlSitio } from '../lib/avisarAlSitio'
+
+/** Espacios del sitio donde puede ir un aviso (los mismos que muestra el sitio). */
+export const UBICACIONES = [
+  { label: 'Banner de portada (ancho completo)', value: 'banner' },
+  { label: 'Caja lateral (300×250)', value: 'caja' },
+  { label: 'Dentro de la nota', value: 'nota' },
+]
+
+const puedeGestionar = (rol?: string) => rol === 'admin' || rol === 'editor'
+
+export const Publicidades: CollectionConfig = {
+  slug: 'publicidades',
+  labels: { singular: 'Publicidad', plural: 'Publicidades' },
+  admin: {
+    useAsTitle: 'nombre',
+    defaultColumns: ['nombre', 'anunciante', 'ubicaciones', 'activa', 'desde', 'hasta', 'clics'],
+    group: 'Publicidad',
+    description: 'Avisos que aparecen en los espacios del sitio. Se muestran solo entre las fechas elegidas; si hay varios en el mismo lugar, se van alternando.',
+  },
+  defaultSort: '-createdAt',
+  access: {
+    // El sitio necesita leer los avisos activos; el equipo ve todos
+    read: ({ req }) => (req.user ? true : { activa: { equals: true } }),
+    create: ({ req }) => puedeGestionar(req.user?.rol),
+    update: ({ req }) => puedeGestionar(req.user?.rol),
+    delete: ({ req }) => puedeGestionar(req.user?.rol),
+  },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        { name: 'nombre', type: 'text', required: true, label: 'Nombre del aviso', admin: { width: '50%', description: 'Para identificarlo en el panel. Ej.: Supermercado X — diciembre' } },
+        { name: 'anunciante', type: 'text', label: 'Anunciante', admin: { width: '50%' } },
+      ],
+    },
+    {
+      name: 'ubicaciones',
+      type: 'select',
+      hasMany: true,
+      required: true,
+      label: 'Dónde aparece',
+      options: UBICACIONES,
+    },
+    {
+      name: 'tipo',
+      type: 'radio',
+      defaultValue: 'imagen',
+      label: 'Tipo de aviso',
+      options: [
+        { label: 'Imagen con enlace', value: 'imagen' },
+        { label: 'Código (Google AdSense u otro)', value: 'codigo' },
+      ],
+      admin: { layout: 'horizontal' },
+    },
+    {
+      type: 'row',
+      admin: { condition: (_, s) => s?.tipo !== 'codigo' },
+      fields: [
+        { name: 'imagen', type: 'upload', relationTo: 'media', label: 'Imagen para computadora', admin: { width: '50%', description: 'Banner: 1456×180 · Caja: 600×500 · En nota: 1456×180' } },
+        { name: 'imagenCelular', type: 'upload', relationTo: 'media', label: 'Imagen para celular (opcional)', admin: { width: '50%', description: 'Banner: 640×200 · Caja y en nota: 600×500. Si falta, se usa la de computadora.' } },
+      ],
+    },
+    {
+      name: 'enlace',
+      type: 'text',
+      label: 'Enlace al tocar el aviso',
+      admin: { condition: (_, s) => s?.tipo !== 'codigo', description: 'Dirección completa, con https://. Ej.: https://www.anunciante.com.ar' },
+      validate: (v: string | null | undefined) => !v || /^https?:\/\/\S+$/i.test(v) || 'Tiene que empezar con https://',
+    },
+    {
+      name: 'codigo',
+      type: 'code',
+      label: 'Código del aviso',
+      admin: { language: 'html', condition: (_, s) => s?.tipo === 'codigo', description: 'Pegá el código tal cual te lo da Google AdSense u otra red de avisos.' },
+    },
+
+    // ---------- Barra lateral ----------
+    { name: 'activa', type: 'checkbox', defaultValue: true, label: 'Activa', admin: { position: 'sidebar', description: 'Destildala para pausar el aviso sin borrarlo.' } },
+    { name: 'desde', type: 'date', label: 'Mostrar desde', admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' } } },
+    { name: 'hasta', type: 'date', label: 'Mostrar hasta', admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' }, description: 'Vacío: sin fecha de fin.' } },
+    { name: 'peso', type: 'number', defaultValue: 1, min: 1, max: 10, label: 'Frecuencia', admin: { position: 'sidebar', description: 'Si comparte lugar con otros avisos: 1 = normal, 3 = sale el triple de veces.' } },
+    { name: 'clics', type: 'number', defaultValue: 0, label: 'Clics', admin: { position: 'sidebar', readOnly: true, description: 'Veces que tocaron el aviso.' } },
+  ],
+  endpoints: [
+    {
+      // El sitio enlaza los avisos acá: se cuenta el clic y se redirige al anunciante
+      path: '/:id/clic',
+      method: 'get',
+      handler: async (req) => {
+        const id = req.routeParams?.id as string
+        try {
+          const ad = await req.payload.findByID({ collection: 'publicidades', id, depth: 0, overrideAccess: true, req })
+          if (!ad?.enlace) return Response.json({ error: 'Aviso sin enlace' }, { status: 404 })
+          await req.payload.update({
+            collection: 'publicidades',
+            id,
+            data: { clics: (ad.clics ?? 0) + 1 },
+            overrideAccess: true,
+            context: { sinAvisarAlSitio: true },
+            req,
+          })
+          return Response.redirect(ad.enlace, 302)
+        } catch {
+          return Response.json({ error: 'Aviso no encontrado' }, { status: 404 })
+        }
+      },
+    },
+  ],
+  hooks: {
+    afterChange: [
+      async ({ req, context }) => {
+        // Contar un clic no requiere volver a armar el sitio
+        if (!context?.sinAvisarAlSitio) await avisarAlSitio(req, 'publicidad')
+      },
+    ],
+    afterDelete: [async ({ req }) => { await avisarAlSitio(req, 'publicidad eliminada') }],
+  },
+}

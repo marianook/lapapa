@@ -12,6 +12,7 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Notas } from './collections/Notas'
 import { Secciones } from './collections/Secciones'
+import { Publicidades } from './collections/Publicidades'
 import { Portada } from './globals/Portada'
 import { migrations } from './migrations'
 import { seccionesIniciales } from './seed'
@@ -34,13 +35,16 @@ export default buildConfig({
     },
     components: {
       graphics: { Logo: '/components/Marca#Logo', Icon: '/components/Marca#Icono' },
+      // Inicio pensado para la redacción y botón de modo claro/oscuro
+      beforeDashboard: ['/components/Inicio#Inicio'],
+      actions: ['/components/TemaToggle#TemaToggle'],
     },
     dateFormat: "d 'de' MMMM yyyy, HH:mm",
     // Sin Gravatar: no se envían los mails del equipo a un servicio externo
     avatar: 'default',
   },
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
-  collections: [Notas, Secciones, Media, Users],
+  collections: [Notas, Secciones, Media, Publicidades, Users],
   globals: [Portada],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
