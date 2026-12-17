@@ -67,6 +67,16 @@ const indexable = import.meta.env.PUBLIC_INDEXAR === 'true';
     <Footer />
 
     <script>
+      // Precarga al tocar: en el celular no hay "pasar el mouse", así que la
+      // nota empieza a cargar apenas el dedo toca el enlace.
+      import { prefetch } from 'astro:prefetch';
+      document.addEventListener('touchstart', (e) => {
+        const a = (e.target as Element)?.closest?.('a[href]') as HTMLAnchorElement | null;
+        if (a && a.origin === location.origin && !a.hasAttribute('download') && a.target !== '_blank') prefetch(a.href);
+      }, { passive: true, capture: true });
+    </script>
+
+    <script>
       // Tiempo relativo ("hace 20 min") calculado en el navegador del lector
       const rtf = new Intl.RelativeTimeFormat('es-AR', { numeric: 'auto' });
       const fmt = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', timeZone: 'America/Argentina/Tucuman' });
