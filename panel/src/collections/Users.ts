@@ -27,7 +27,8 @@ export const Users: CollectionConfig = {
       name: 'rol',
       type: 'select',
       required: true,
-      defaultValue: 'periodista',
+      // Sin sesión (pantalla del primer usuario) viene elegido Administrador
+      defaultValue: ({ user }) => (user ? 'periodista' : 'admin'),
       label: 'Rol',
       options: [
         { label: 'Administrador', value: 'admin' },

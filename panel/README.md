@@ -39,7 +39,7 @@ Sin `DATABASE_URL` usa un archivo SQLite local.
 Al agregar o cambiar campos hay que generar una migración de Postgres y subirla junto con el cambio:
 
 ```bash
-DATABASE_URL=postgres://... npm run payload migrate:create nombre-del-cambio
+DATABASE_URL=postgres://... BLOB_READ_WRITE_TOKEN=vercel_blob_rw_x_y npm run payload migrate:create nombre-del-cambio
 ```
 
-En Vercel las migraciones se aplican solas al arrancar.
+Importante: generarla con `BLOB_READ_WRITE_TOKEN` definido (aunque sea de prueba), porque el almacenamiento de fotos de Vercel agrega una columna a la tabla de fotos. En Vercel las migraciones se aplican solas al arrancar.
