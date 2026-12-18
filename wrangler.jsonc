@@ -3,7 +3,7 @@
 // a armar (Workers Builds) con cada cambio en main y con el Deploy Hook del panel.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "lapapa-sitio",
+  "name": "lapapa-noticias",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
