@@ -43,3 +43,17 @@ DATABASE_URL=postgres://... BLOB_READ_WRITE_TOKEN=vercel_blob_rw_x_y npm run pay
 ```
 
 Importante: generarla con `BLOB_READ_WRITE_TOKEN` definido (aunque sea de prueba), porque el almacenamiento de fotos de Vercel agrega una columna a la tabla de fotos. En Vercel las migraciones se aplican solas al arrancar.
+
+## Cloudflare (Workers + D1 + R2)
+
+El panel corre en Cloudflare Workers con [OpenNext](https://opennext.js.org/cloudflare):
+
+- **Base de datos:** D1 `lapapa-panel` (binding `D1`, su ID va en `wrangler.jsonc`).
+- **Fotos:** R2 `lapapa-fotos` (binding `R2`). Por ahora se guardan en su tamaño original (en Workers no existe `sharp`).
+- **Proyecto en Cloudflare:** Worker `lapapa-panel` conectado a GitHub, *Path* `panel`, *Deploy command* `npm run deploy`
+  (aplica las migraciones en D1, arma con OpenNext y despliega).
+- **Secretos del Worker** (*Settings → Variables and Secrets*): `PAYLOAD_SECRET` y `SITIO_DEPLOY_HOOK_URL`.
+- `NEXT_PUBLIC_SITIO_URL` está en `.env.production` (no es secreto).
+
+En la computadora: `npx payload migrate` crea la base local de prueba y `npm run preview` levanta el panel con el motor de Cloudflare.
+Después de cambiar colecciones: `npx payload migrate:create nombre`.

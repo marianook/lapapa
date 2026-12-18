@@ -1,12 +1,12 @@
-import { postgresAdapter } from '@payloadcms/db-postgres'
-import { sqliteAdapter } from '@payloadcms/db-sqlite'
+import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
+import { r2Storage } from '@payloadcms/storage-r2'
+import { getCloudflareContext, type CloudflareContext } from '@opennextjs/cloudflare'
+import fs from 'fs'
 import { es } from '@payloadcms/translations/languages/es'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
-import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
@@ -14,18 +14,47 @@ import { Notas } from './collections/Notas'
 import { Secciones } from './collections/Secciones'
 import { Publicidades } from './collections/Publicidades'
 import { Portada } from './globals/Portada'
-import { migrations } from './migrations'
 import { seccionesIniciales } from './seed'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-// En Vercel (Neon Postgres) hay DATABASE_URL o POSTGRES_URL; en la computadora se usa un archivo SQLite.
-const pgUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
-const usaPostgres = pgUrl.startsWith('postgres')
+// Base de datos (D1) y fotos (R2) de Cloudflare.
+// En Cloudflare se toman del Worker; en la computadora y al usar la línea de comandos, de Wrangler.
+const esLineaDeComandos = process.argv.some((v) => {
+  try {
+    const r = fs.existsSync(v) ? fs.realpathSync(v) : ''
+    return r.endsWith(path.join('payload', 'bin.js')) || r.endsWith(path.join('next', 'dist', 'bin', 'next'))
+  } catch {
+    return false
+  }
+})
+const esProduccion = process.env.NODE_ENV === 'production'
+
+const cloudflare: CloudflareContext =
+  esLineaDeComandos || !esProduccion
+    ? await import(/* webpackIgnore: true */ `${'__wrangler'.replaceAll('_', '')}`).then(({ getPlatformProxy }) =>
+        getPlatformProxy({ environment: process.env.CLOUDFLARE_ENV, remoteBindings: esProduccion && process.env.D1_REMOTO === '1' }),
+      )
+    : await getCloudflareContext({ async: true })
+
+// Registros en una sola línea (los muestra Cloudflare en "Observability")
+const registro =
+  (nivel: string, fn: typeof console.log) => (obj: object | string, msg?: string) =>
+    fn(JSON.stringify(typeof obj === 'string' ? { level: nivel, msg: obj } : { level: nivel, ...obj, msg: msg ?? (obj as { msg?: string }).msg }))
+const registroCloudflare = {
+  level: process.env.PAYLOAD_LOG_LEVEL || 'info',
+  trace: registro('trace', console.debug),
+  debug: registro('debug', console.debug),
+  info: registro('info', console.log),
+  warn: registro('warn', console.warn),
+  error: registro('error', console.error),
+  fatal: registro('fatal', console.error),
+  silent: () => {},
+} as any
 
 export default buildConfig({
-  serverURL: process.env.NEXT_PUBLIC_SERVER_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : ''),
+  serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
@@ -49,18 +78,10 @@ export default buildConfig({
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
-  db: usaPostgres
-    ? postgresAdapter({ pool: { connectionString: pgUrl }, prodMigrations: migrations })
-    : sqliteAdapter({ client: { url: process.env.SQLITE_URL || 'file:./lapapa-panel.db' } }),
-  sharp,
-  plugins: [
-    // Fotos en Vercel Blob cuando existe el token; si no, en una carpeta local
-    vercelBlobStorage({
-      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-      collections: { media: true },
-      token: process.env.BLOB_READ_WRITE_TOKEN || '',
-    }),
-  ],
+  // Los cambios de estructura de la base se aplican al desplegar (npm run deploy), no al abrir el panel
+  db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
+  logger: esProduccion ? registroCloudflare : undefined,
+  plugins: [r2Storage({ bucket: cloudflare.env.R2 as any, collections: { media: true } })],
   onInit: async (payload) => {
     // Primera vez: carga las secciones del sitio
     const { totalDocs } = await payload.count({ collection: 'secciones' })

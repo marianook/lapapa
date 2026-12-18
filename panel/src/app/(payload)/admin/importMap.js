@@ -28,7 +28,7 @@ import { Logo as Logo_aa2d07ae0209aa27f78e944315213d64 } from '../../../componen
 import { TemaToggle as TemaToggle_f1c569388b70b907d520dc627dd5eb7f } from '../../../components/TemaToggle'
 import { Inicio as Inicio_14382169a5b32d2fa50478df9664f055 } from '../../../components/Inicio'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
-import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
+import { R2ClientUploadHandler as R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d } from '@payloadcms/storage-r2/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -62,5 +62,5 @@ export const importMap = {
   "/components/TemaToggle#TemaToggle": TemaToggle_f1c569388b70b907d520dc627dd5eb7f,
   "/components/Inicio#Inicio": Inicio_14382169a5b32d2fa50478df9664f055,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
+  "@payloadcms/storage-r2/client#R2ClientUploadHandler": R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d
 }

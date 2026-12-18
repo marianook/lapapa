@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "lapapa-panel",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Base de datos del panel (notas, secciones, usuarios, publicidades)
+  "d1_databases": [
+    { "binding": "D1", "database_id": "PENDIENTE", "database_name": "lapapa-panel" }
+  ],
+  // Fotos subidas desde el panel
+  "r2_buckets": [{ "binding": "R2", "bucket_name": "lapapa-fotos" }],
+  "observability": { "enabled": true }
+}

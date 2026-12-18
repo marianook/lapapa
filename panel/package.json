@@ -5,17 +5,24 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build --webpack",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
-    "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
+    "devsafe": "rm -rf .next .open-next && cross-env NODE_OPTIONS=--no-deprecation next dev",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
-    "start": "cross-env NODE_OPTIONS=--no-deprecation next start"
+    "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
+    "deploy": "npm run migrar:cloudflare && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "migrar:cloudflare": "cross-env NODE_ENV=production D1_REMOTO=1 PAYLOAD_SECRET=solo-para-migrar payload migrate"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.0",
+    "@payloadcms/db-d1-sqlite": "^3.97.0",
     "@payloadcms/next": "3.97.0",
     "@payloadcms/richtext-lexical": "3.97.0",
+    "@payloadcms/storage-r2": "^3.97.0",
+    "@payloadcms/translations": "3.97.0",
     "@payloadcms/ui": "3.97.0",
     "cross-env": "^7.0.3",
     "dotenv": "16.4.7",
@@ -23,12 +30,7 @@
     "next": "16.4.6",
     "payload": "3.97.0",
     "react": "19.2.9",
-    "react-dom": "19.2.9",
-    "sharp": "0.35.4",
-    "@payloadcms/db-postgres": "3.97.0",
-    "@payloadcms/db-sqlite": "3.97.0",
-    "@payloadcms/storage-vercel-blob": "3.97.0",
-    "@payloadcms/translations": "3.97.0"
+    "react-dom": "19.2.9"
   },
   "devDependencies": {
     "@types/node": "22.19.9",
@@ -36,7 +38,8 @@
     "@types/react-dom": "19.2.3",
     "prettier": "^3.4.2",
     "tsx": "4.23.15",
-    "typescript": "5.7.3"
+    "typescript": "5.7.3",
+    "wrangler": "^4.176.0"
   },
   "engines": {
     "node": ">=22.23.4"

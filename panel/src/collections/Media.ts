@@ -16,13 +16,5 @@ export const Media: CollectionConfig = {
   ],
   upload: {
     mimeTypes: ['image/*'],
-    // Se generan versiones livianas automáticamente
-    imageSizes: [
-      { name: 'miniatura', width: 400, height: 300, position: 'centre', formatOptions: { format: 'webp', options: { quality: 75 } } },
-      { name: 'tarjeta', width: 800, formatOptions: { format: 'webp', options: { quality: 75 } } },
-      { name: 'grande', width: 1600, formatOptions: { format: 'webp', options: { quality: 78 } } },
-    ],
-    adminThumbnail: 'miniatura',
-    focalPoint: true,
   },
 }
