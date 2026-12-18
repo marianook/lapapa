@@ -16,7 +16,7 @@ Panel de la redacción hecho con [Payload CMS](https://payloadcms.com) (Next.js)
 3. **Fotos**: en **Storage → Create → Blob**, conectarlo al proyecto. Vercel agrega `BLOB_READ_WRITE_TOKEN`.
 4. **Variables** (*Settings → Environment Variables*):
    - `PAYLOAD_SECRET`: una frase larga y secreta (por ejemplo, 40 letras y números al azar).
-   - `SITIO_DEPLOY_HOOK_URL`: en el proyecto **del sitio**, *Settings → Git → Deploy Hooks*, crear uno para la rama `main` y pegar acá la dirección que da.
+   - `SITIO_DEPLOY_HOOK_URL`: dirección del Deploy Hook del sitio (Vercel: *Settings → Git → Deploy Hooks*; Cloudflare: *Settings → Builds → Deploy Hooks*), rama `main`. Admite varias separadas por coma (sin espacios) para avisar a más de un sitio.
 5. **Deploy**. Al arrancar, el panel crea las tablas y las secciones solo.
 6. **Crear el primer usuario enseguida**: entrar a `https://<panel>.vercel.app/admin`. El primero que se registra queda como Administrador.
 7. **Conectar el sitio**: en el proyecto **del sitio**, agregar la variable `PANEL_URL` con la dirección del panel (`https://<panel>.vercel.app`, sin barra final) y volver a desplegar.
