@@ -110,22 +110,34 @@ export interface Config {
   };
 }
 export interface UserAuthOperations {
-  forgotPassword: {
-    email: string;
-    password: string;
-  };
-  login: {
-    email: string;
-    password: string;
-  };
+  forgotPassword:
+    | {
+        email: string;
+      }
+    | {
+        username: string;
+      };
+  login:
+    | {
+        email: string;
+        password: string;
+      }
+    | {
+        password: string;
+        username: string;
+      };
   registerFirstUser: {
-    email: string;
     password: string;
+    username: string;
+    email?: string;
   };
-  unlock: {
-    email: string;
-    password: string;
-  };
+  unlock:
+    | {
+        email: string;
+      }
+    | {
+        username: string;
+      };
 }
 /**
  * Escribí, guardá como borrador y publicá. El sitio se actualiza solo en alrededor de un minuto.
@@ -180,9 +192,12 @@ export interface Nota {
    * Aparece en la cinta roja de arriba.
    */
   ultimoMomento?: boolean | null;
+  /**
+   * Solo se ve dentro del panel.
+   */
   autor?: (number | null) | User;
   /**
-   * Si se completa, reemplaza al autor. Ej.: Redacción La Papa
+   * Dejalo vacío y la nota sale como «Redacción La Papa». Completalo solo si alguien firma la nota (ej.: un columnista invitado).
    */
   firma?: string | null;
   firmaPublica?:
@@ -258,18 +273,19 @@ export interface Media {
  */
 export interface User {
   id: number;
+  /**
+   * Solo se ve dentro del panel. Las notas salen firmadas como «Redacción La Papa».
+   */
   nombre: string;
   /**
    * El periodista guarda borradores; un editor o administrador los publica.
    */
   rol: 'admin' | 'editor' | 'periodista';
-  /**
-   * Se muestra en la firma. Ej.: Política, Deportes, Columnista.
-   */
   cargo?: string | null;
   updatedAt: string;
   createdAt: string;
-  email: string;
+  email?: string | null;
+  username: string;
   resetPasswordToken?: string | null;
   resetPasswordExpiration?: string | null;
   salt?: string | null;
@@ -515,6 +531,7 @@ export interface UsersSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   email?: T;
+  username?: T;
   resetPasswordToken?: T;
   resetPasswordExpiration?: T;
   salt?: T;

@@ -96,31 +96,20 @@ export const Notas: CollectionConfig = {
       name: 'autor',
       type: 'relationship',
       relationTo: 'users',
-      label: 'Autor',
-      admin: { position: 'sidebar' },
+      label: 'Cargada por',
+      admin: { position: 'sidebar', description: 'Solo se ve dentro del panel.' },
       defaultValue: ({ user }) => user?.id,
     },
-    { name: 'firma', type: 'text', label: 'Firma (opcional)', admin: { position: 'sidebar', description: 'Si se completa, reemplaza al autor. Ej.: Redacción La Papa' } },
+    { name: 'firma', type: 'text', label: 'Firma (opcional)', admin: { position: 'sidebar', description: 'Dejalo vacío y la nota sale como «Redacción La Papa». Completalo solo si alguien firma la nota (ej.: un columnista invitado).' } },
     {
-      // Nombre y cargo públicos del autor (el resto del usuario, como el mail, sigue privado)
+      // Firma que se muestra en el sitio: la escrita a mano o «Redacción La Papa» (nunca el usuario que la cargó)
       name: 'firmaPublica',
       type: 'json',
       virtual: true,
       admin: { hidden: true },
       hooks: {
         afterRead: [
-          async ({ siblingData, req }) => {
-            if (siblingData?.firma) return { nombre: siblingData.firma, cargo: '' }
-            const autor = siblingData?.autor
-            const id = typeof autor === 'object' ? autor?.id : autor
-            if (!id) return { nombre: 'Redacción La Papa', cargo: '' }
-            try {
-              const u = await req.payload.findByID({ collection: 'users', id, depth: 0, overrideAccess: true, req })
-              return { nombre: u?.nombre || 'Redacción La Papa', cargo: u?.cargo || '' }
-            } catch {
-              return { nombre: 'Redacción La Papa', cargo: '' }
-            }
-          },
+          ({ siblingData }) => ({ nombre: siblingData?.firma?.trim() || 'Redacción La Papa', cargo: '' }),
         ],
       },
     },

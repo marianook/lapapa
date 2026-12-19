@@ -10,10 +10,11 @@ export const Users: CollectionConfig = {
   labels: { singular: 'Usuario', plural: 'Usuarios' },
   admin: {
     useAsTitle: 'nombre',
-    defaultColumns: ['nombre', 'email', 'rol'],
+    defaultColumns: ['nombre', 'username', 'rol'],
     group: 'Administración',
   },
-  auth: true,
+  // Se entra con nombre de usuario (o con el mail, si se cargó uno)
+  auth: { loginWithUsername: { allowEmailLogin: true, requireEmail: false } },
   access: {
     // Cada uno ve los usuarios (para elegir autor); solo el administrador los gestiona
     read: ({ req }) => Boolean(req.user),
@@ -22,7 +23,7 @@ export const Users: CollectionConfig = {
     update: ({ req, id }) => req.user?.rol === 'admin' || req.user?.id === id,
   },
   fields: [
-    { name: 'nombre', type: 'text', required: true, label: 'Nombre y apellido' },
+    { name: 'nombre', type: 'text', required: true, label: 'Nombre', admin: { description: 'Solo se ve dentro del panel. Las notas salen firmadas como «Redacción La Papa».' } },
     {
       name: 'rol',
       type: 'select',
@@ -41,7 +42,7 @@ export const Users: CollectionConfig = {
       },
       admin: { description: 'El periodista guarda borradores; un editor o administrador los publica.' },
     },
-    { name: 'cargo', type: 'text', label: 'Cargo o especialidad', admin: { description: 'Se muestra en la firma. Ej.: Política, Deportes, Columnista.' } },
+    { name: 'cargo', type: 'text', admin: { hidden: true } },
   ],
   hooks: {
     beforeChange: [

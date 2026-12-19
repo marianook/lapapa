@@ -5,7 +5,7 @@ const TZ = 'America/Argentina/Tucuman'
 const hora = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ }).replace('.', '') : ''
 
-type NotaFila = { id: number | string; titulo?: string; updatedAt?: string; fechaPublicacion?: string; _status?: string; seccion?: { nombre?: string } | null; firmaPublica?: { nombre?: string } }
+type NotaFila = { id: number | string; titulo?: string; updatedAt?: string; fechaPublicacion?: string; _status?: string; seccion?: { nombre?: string } | null; firma?: string | null; autor?: { nombre?: string } | number | string | null }
 
 function Lista({ titulo, notas, vacio, verTodas }: { titulo: string; notas: NotaFila[]; vacio: string; verTodas?: string }) {
   return (
@@ -23,7 +23,7 @@ function Lista({ titulo, notas, vacio, verTodas }: { titulo: string; notas: Nota
               <a href={`/admin/collections/notas/${n.id}`}>
                 <span className="lp-inicio__titulo">{n.titulo || 'Sin título'}</span>
                 <span className="lp-inicio__meta">
-                  {[n.seccion?.nombre, n.firmaPublica?.nombre, hora(n._status === 'published' ? n.fechaPublicacion : n.updatedAt)].filter(Boolean).join(' · ')}
+                  {[n.seccion?.nombre, n.firma || (typeof n.autor === 'object' ? n.autor?.nombre : null), hora(n._status === 'published' ? n.fechaPublicacion : n.updatedAt)].filter(Boolean).join(' · ')}
                 </span>
               </a>
             </li>
