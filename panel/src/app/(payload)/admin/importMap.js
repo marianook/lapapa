@@ -23,6 +23,7 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { VerEnSitio as VerEnSitio_dd047a58a995b2ffc219459e0e0d6d29 } from '../../../components/VerEnSitio'
+import { PublicarNota as PublicarNota_05091ead73048bfe3efd78644387b497 } from '../../../components/PublicarNota'
 import { Icono as Icono_aa2d07ae0209aa27f78e944315213d64 } from '../../../components/Marca'
 import { Logo as Logo_aa2d07ae0209aa27f78e944315213d64 } from '../../../components/Marca'
 import { TemaToggle as TemaToggle_f1c569388b70b907d520dc627dd5eb7f } from '../../../components/TemaToggle'
@@ -57,6 +58,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/VerEnSitio#VerEnSitio": VerEnSitio_dd047a58a995b2ffc219459e0e0d6d29,
+  "/components/PublicarNota#PublicarNota": PublicarNota_05091ead73048bfe3efd78644387b497,
   "/components/Marca#Icono": Icono_aa2d07ae0209aa27f78e944315213d64,
   "/components/Marca#Logo": Logo_aa2d07ae0209aa27f78e944315213d64,
   "/components/TemaToggle#TemaToggle": TemaToggle_f1c569388b70b907d520dc627dd5eb7f,

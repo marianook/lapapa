@@ -21,6 +21,8 @@ export const Notas: CollectionConfig = {
     description: 'Escribí, guardá como borrador y publicá. El sitio se actualiza solo en alrededor de un minuto.',
     // Botón "Vista previa": muestra la nota (aunque sea borrador) con el aspecto del sitio
     preview: (doc) => (doc?.id ? `/vista-previa/${doc.id}` : null),
+    // Al publicar: cartel de confirmación y vuelta a la lista de notas
+    components: { edit: { PublishButton: '/components/PublicarNota#PublicarNota' } },
   },
   defaultSort: '-fechaPublicacion',
   versions: {
