@@ -109,10 +109,9 @@ const jsonLd = {
       </div>
 
       <aside class="note-side">
-        <div class="sticky">
-          <MostRead />
-          <AdSpace format="caja" class="sp-side" />
-        </div>
+        <AdSpace format="caja" />
+        <MostRead />
+        <div class="sticky"><AdSpace format="vertical" /></div>
       </aside>
     </div>
   </article>
@@ -201,7 +200,6 @@ const jsonLd = {
   :global([data-fs='2']) .prose { --fs: 1.35rem; }
 
   :global(.sp-inline) { margin: 8px 0 28px; }
-  :global(.sp-side) { margin-top: 24px; }
 
   .tags { display: flex; flex-direction: column; gap: 10px; }
   .tags-label { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
@@ -269,7 +267,7 @@ const jsonLd = {
   /* ===== 1024 px: aparece la columna lateral ===== */
   @media (min-width: 1024px) {
     .note-layout { grid-template-columns: minmax(0, 680px) 300px; justify-content: center; gap: 48px; margin-top: 32px; }
-    .note-side { display: block; }
+    .note-side { display: grid; gap: 24px; align-content: start; }
     .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 

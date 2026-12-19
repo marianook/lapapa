@@ -316,14 +316,14 @@ export interface Publicidade {
    */
   nombre: string;
   anunciante?: string | null;
-  ubicaciones: ('banner' | 'caja' | 'nota')[];
+  ubicaciones: ('banner' | 'caja' | 'vertical' | 'feed' | 'nota')[];
   tipo?: ('imagen' | 'codigo') | null;
   /**
-   * Banner: 1456×180 · Caja: 600×500 · En nota: 1456×180
+   * Banner: 1456×180 · Lateral arriba: 600×500 · Lateral vertical: 640×960 · Entre las notas: 600×500 o 600×600 · En nota: 1456×180 (el doble de la medida del espacio, para que se vea nítida)
    */
   imagen?: (number | null) | Media;
   /**
-   * Banner: 640×200 · Caja y en nota: 600×500. Si falta, se usa la de computadora.
+   * Banner: 640×200. En los demás espacios no hace falta. Si falta, se usa la de computadora.
    */
   imagenCelular?: (number | null) | Media;
   /**

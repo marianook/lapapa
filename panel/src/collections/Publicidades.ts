@@ -3,9 +3,11 @@ import { avisarAlSitio } from '../lib/avisarAlSitio'
 
 /** Espacios del sitio donde puede ir un aviso (los mismos que muestra el sitio). */
 export const UBICACIONES = [
-  { label: 'Banner de portada (ancho completo)', value: 'banner' },
-  { label: 'Caja lateral (300×250)', value: 'caja' },
-  { label: 'Dentro de la nota', value: 'nota' },
+  { label: 'Banner de portada: ancho completo, debajo del menú (1320×120)', value: 'banner' },
+  { label: 'Lateral arriba: antes de «Lo más leído» (300×250)', value: 'caja' },
+  { label: 'Lateral vertical: debajo de «Lo más leído», queda fijo al bajar (320×480 o 300×600)', value: 'vertical' },
+  { label: 'Entre las notas: en los listados de la portada y las secciones (300×250 o 300×300)', value: 'feed' },
+  { label: 'Dentro de la nota: después del texto (300×250 o 728×90)', value: 'nota' },
 ]
 
 const puedeGestionar = (rol?: string) => rol === 'admin' || rol === 'editor'
@@ -58,8 +60,8 @@ export const Publicidades: CollectionConfig = {
       type: 'row',
       admin: { condition: (_, s) => s?.tipo !== 'codigo' },
       fields: [
-        { name: 'imagen', type: 'upload', relationTo: 'media', label: 'Imagen para computadora', admin: { width: '50%', description: 'Banner: 1456×180 · Caja: 600×500 · En nota: 1456×180' } },
-        { name: 'imagenCelular', type: 'upload', relationTo: 'media', label: 'Imagen para celular (opcional)', admin: { width: '50%', description: 'Banner: 640×200 · Caja y en nota: 600×500. Si falta, se usa la de computadora.' } },
+        { name: 'imagen', type: 'upload', relationTo: 'media', label: 'Imagen para computadora', admin: { width: '50%', description: 'Banner: 1456×180 · Lateral arriba: 600×500 · Lateral vertical: 640×960 · Entre las notas: 600×500 o 600×600 · En nota: 1456×180 (el doble de la medida del espacio, para que se vea nítida)' } },
+        { name: 'imagenCelular', type: 'upload', relationTo: 'media', label: 'Imagen para celular (opcional)', admin: { width: '50%', description: 'Banner: 640×200. En los demás espacios no hace falta. Si falta, se usa la de computadora.' } },
       ],
     },
     {
