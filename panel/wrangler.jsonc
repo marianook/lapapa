@@ -3,6 +3,8 @@
   "main": ".open-next/worker.js",
   "name": "lapapa-panel",
   "compatibility_date": "2026-12-01",
+  // Conserva las variables cargadas desde el panel de Cloudflare al desplegar
+  "keep_vars": true,
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // Base de datos del panel (notas, secciones, usuarios, publicidades)
