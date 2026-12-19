@@ -54,6 +54,8 @@ const registroCloudflare = {
 } as any
 
 export default buildConfig({
+  // Cloudflare Workers admite como máximo 100.000 vueltas de PBKDF2
+  auth: { passwordHashIterations: 100000 },
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
   admin: {
     user: Users.slug,
