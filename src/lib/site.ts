@@ -9,13 +9,11 @@ export const site = {
   locale: 'es_AR',
   city: 'San Miguel de Tucumán',
   email: 'redaccion@lapapa.com.ar',
-  whatsapp: '',
-  // TODO: reemplazar por las cuentas oficiales
+  whatsapp: 'https://api.whatsapp.com/send/?phone=3814574800&text&type=phone_number&app_absent=0',
   social: [
-    { name: 'Instagram', icon: 'instagram', url: '#' },
-    { name: 'Facebook', icon: 'facebook', url: '#' },
-    { name: 'X', icon: 'x', url: '#' },
-    { name: 'YouTube', icon: 'youtube', url: '#' },
-    { name: 'TikTok', icon: 'tiktok', url: '#' },
+    { name: 'Facebook', icon: 'facebook', url: 'https://www.facebook.com/lapapa.tuc' },
+    { name: 'Instagram', icon: 'instagram', url: 'https://www.instagram.com/lapapa.tuc/' },
+    { name: 'X', icon: 'x', url: 'https://x.com/LapapaDiario' },
+    { name: 'WhatsApp', icon: 'whatsapp', url: 'https://api.whatsapp.com/send/?phone=3814574800&text&type=phone_number&app_absent=0' },
   ],
 } as const;

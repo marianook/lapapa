@@ -1,5 +1,5 @@
 ---
-import { getCategories } from '../lib/news';
+import { getMenu } from '../lib/news';
 import { site } from '../lib/site';
 import { todayLong } from '../lib/format';
 import Icon from './Icon.astro';
@@ -9,7 +9,7 @@ import { cuando, estadoClima, pesos } from '../lib/live-format';
 
 interface Props { current?: string; }
 const { current } = Astro.props;
-const cats = getCategories();
+const cats = getMenu();
 const path = Astro.url.pathname;
 const fx = (casa: string) => dolaresIniciales.find((d) => d.casa === casa);
 const wx = climaInicial ? estadoClima(climaInicial.code, climaInicial.isDay) : null;

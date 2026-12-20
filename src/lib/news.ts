@@ -58,7 +58,7 @@ function fromPanel(n: PanelNota): Article {
     title: n.titulo,
     kicker: n.volanta || undefined,
     excerpt: n.bajada,
-    category: sec?.slug ?? 'actualidad',
+    category: sec?.slug ? normalizar(sec.slug) : 'actualidad',
     author: 'redaccion',
     byline: { name: n.firmaPublica?.nombre ?? 'Redacción La Papa', role: n.firmaPublica?.cargo || 'Redacción' },
     date: n.fechaPublicacion ?? n.createdAt,
@@ -133,19 +133,23 @@ const importadas = Object.values(
 /** true cuando el sitio muestra notas reales del diario. */
 export const usingRealContent = importadas.length > 0 || usingPanel;
 
-/** Orden de las secciones en el menú (las que no figuran van al final). */
-const ORDEN = ['tucuman', 'politica', 'nacionales', 'internacional', 'policiales', 'actualidad', 'economia', 'deportes', 'cultura', 'espectaculos', 'educacion', 'comunidad', 'opinion'];
-const DESCRIPCIONES: Record<string, string> = {
-  tucuman: 'Lo que pasa en San Miguel de Tucumán y en toda la provincia.',
-  politica: 'Gobierno, Legislatura, municipios y elecciones.',
-  nacionales: 'Las noticias del país que importan en Tucumán.',
-  internacional: 'Lo que pasa en el mundo, contado desde Tucumán.',
-  policiales: 'Seguridad, justicia y hechos policiales.',
-  actualidad: 'La agenda del día, al instante.',
-  economia: 'Producción, empleo, precios y el bolsillo de los tucumanos.',
-  deportes: 'Fútbol, rugby, básquet y el deporte tucumano.',
-  cultura: 'Agenda, música, arte y espectáculos.',
-};
+/**
+ * Menú del sitio: fijo, en este orden. Las notas de otras secciones conservan
+ * su página (/seccion/...) pero no aparecen en el menú.
+ */
+const MENU: Category[] = [
+  { slug: 'locales', name: 'Locales', description: 'Lo que pasa en San Miguel de Tucumán y en toda la provincia.' },
+  { slug: 'politica', name: 'Política', description: 'Gobierno, Legislatura, municipios y elecciones.' },
+  { slug: 'nacionales', name: 'Nacionales', description: 'Las noticias del país que importan en Tucumán.' },
+  { slug: 'internacional', name: 'Internacional', description: 'Lo que pasa en el mundo, contado desde Tucumán.' },
+  { slug: 'policiales', name: 'Policiales', description: 'Seguridad, justicia y hechos policiales.' },
+  { slug: 'actualidad', name: 'Actualidad', description: 'La agenda del día, al instante.' },
+  { slug: 'deportes', name: 'Deportes', description: 'Fútbol, rugby, básquet y el deporte tucumano.' },
+  { slug: 'opinion', name: 'Opinión', description: 'Columnas y colaboraciones de autores invitados.' },
+];
+/** Secciones viejas que pasan a otra: Tucumán ahora es Locales; Seguridad va a Policiales. */
+const EQUIVALENTES: Record<string, string> = { tucuman: 'locales', tucumn: 'locales', seguridad: 'policiales' };
+const normalizar = (slug: string) => EQUIVALENTES[slug] ?? slug;
 
 /**
  * Sección nueva "Internacional" (no existe en Netfan). Hasta que la redacción
@@ -156,12 +160,14 @@ const MUNDO = /\b(China|chin[oa]s?|Estados Unidos|EE\.? ?UU|Washington|Trump|Bra
 const MUNDO_BAJADA = /\b(estadounidense|brasileñ[oa]|chilen[oa]|español[a]?|frances[a]?|italian[oa]|británic[oa]|rus[oa]|chin[oa]|mundial|del mundo)\b/i;
 const LOCAL = /\b(Argentin[ao]s?|la Argentina|Milei|Caputo|Bullrich|Kicillof|Cristina|Macri|Massa|Francos|Sturzenegger|Tucum[aá]n|tucuman[oa]s?|Jaldo|Chahla|Congreso|Diputados|Senado|Naci[oó]n|riesgo pa[ií]s|d[oó]lar|AFA|Selecci[oó]n|Malvinas)\b/i;
 function seccionDe(n: NetfanNota): { slug: string; name: string } {
-  if (n.category === 'actualidad' || n.category === 'nacionales') {
+  const slug = normalizar(n.category);
+  const enMenu = MENU.find((c) => c.slug === slug);
+  if (slug === 'actualidad' || slug === 'nacionales') {
     const titulo = n.title.replace(/turistas argentinos/i, '');
     const mundo = MUNDO.test(n.title) || MUNDO_BAJADA.test(n.excerpt);
     if (mundo && !LOCAL.test(titulo)) return { slug: 'internacional', name: 'Internacional' };
   }
-  return { slug: n.category, name: n.categoryName };
+  return { slug, name: enMenu?.name ?? n.categoryName };
 }
 
 function fromNetfan(n: NetfanNota, i: number, recientes: number): Article {
@@ -196,15 +202,17 @@ const articles: Article[] = usingRealContent
 
 const categories: Category[] = usingRealContent
   ? (() => {
-      const nombres = new Map<string, string>();
-      importadas.forEach((n) => { const sec = seccionDe(n); nombres.set(sec.slug, sec.name); });
-      panelNotas.forEach((n) => { if (typeof n.seccion === 'object' && n.seccion) nombres.set(n.seccion.slug, n.seccion.nombre); });
-      const rank = (s: string) => (ORDEN.indexOf(s) + 1 || 99);
-      return [...nombres.entries()]
-        .sort((a, b) => rank(a[0]) - rank(b[0]))
-        .map(([slug, name]) => ({ slug, name, description: DESCRIPCIONES[slug] ?? `Noticias de ${name}.` }));
+      // Siempre las del menú (aunque todavía no tengan notas) y, después, cualquier otra que tenga notas
+      const extra = new Map<string, string>();
+      const sumar = (slug: string, name: string) => { if (!MENU.some((c) => c.slug === slug)) extra.set(slug, name); };
+      importadas.forEach((n) => { const sec = seccionDe(n); sumar(sec.slug, sec.name); });
+      panelNotas.forEach((n) => { if (typeof n.seccion === 'object' && n.seccion) sumar(normalizar(n.seccion.slug), n.seccion.nombre); });
+      return [...MENU, ...[...extra.entries()].map(([slug, name]) => ({ slug, name, description: `Noticias de ${name}.` }))];
     })()
   : demo.categories;
+
+/** Secciones que van en el menú (y en el pie). */
+const menu: Category[] = usingRealContent ? MENU : demo.categories;
 
 const authors: Author[] = demo.authors;
 
@@ -220,6 +228,10 @@ export function getArticle(slug: string): Article | undefined {
 
 export function getCategories(): Category[] {
   return categories;
+}
+
+export function getMenu(): Category[] {
+  return menu;
 }
 
 export function getCategory(slug: string): Category | undefined {

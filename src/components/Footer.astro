@@ -1,8 +1,8 @@
 ---
-import { getCategories } from '../lib/news';
+import { getMenu } from '../lib/news';
 import { site } from '../lib/site';
 import Icon from './Icon.astro';
-const cats = getCategories();
+const cats = getMenu();
 const year = new Date().getFullYear();
 ---
 <footer class="footer">
