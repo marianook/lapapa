@@ -2,22 +2,47 @@
 /**
  * Con ?lugares en la dirección (botón «Ver lugares en el sitio» del panel),
  * marca en rojo cada espacio de publicidad con su número y nombre, tenga o no aviso.
+ * El modo se recuerda en la pestaña: sigue activo al pasar a una nota, una sección, etc.
+ * Se sale con el cartel de abajo o con ?lugares=0.
  */
 import { MARCAR_LUGARES } from '../lib/news';
 ---
 <script is:inline define:vars={{ marcar: MARCAR_LUGARES }}>
-  if (marcar || /[?&]lugares\b/.test(location.search)) {
+  (function () {
+    var CLAVE = 'lp-lugares';
+    var p = new URLSearchParams(location.search);
+    var guardar = function (v) { try { v ? sessionStorage.setItem(CLAVE, '1') : sessionStorage.removeItem(CLAVE); } catch (e) {} };
+    var guardado = function () { try { return sessionStorage.getItem(CLAVE) === '1'; } catch (e) { return false; } };
+    if (p.has('lugares')) guardar(p.get('lugares') !== '0');
+    if (!marcar && !guardado()) return;
+
     document.documentElement.setAttribute('data-lugares', '');
-    addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('[data-esp]').forEach((esp) => {
+    addEventListener('DOMContentLoaded', function () {
+      document.querySelectorAll('[data-esp]').forEach(function (esp) {
         esp.hidden = false;
-        const t = document.createElement('span');
+        var t = document.createElement('span');
         t.className = 'lugar-marca';
         t.textContent = esp.dataset.num + ' · ' + esp.dataset.nombre;
         esp.appendChild(t);
       });
+      if (marcar) return; // vista previa: sin cartel
+      var aviso = document.createElement('div');
+      aviso.className = 'lugares-aviso';
+      aviso.setAttribute('role', 'status');
+      aviso.innerHTML = '<span>Viendo los lugares de publicidad</span>';
+      var salir = document.createElement('button');
+      salir.type = 'button';
+      salir.textContent = 'Salir';
+      salir.addEventListener('click', function () {
+        guardar(false);
+        var u = new URL(location.href);
+        u.searchParams.delete('lugares');
+        location.href = u.toString();
+      });
+      aviso.appendChild(salir);
+      document.body.appendChild(aviso);
     });
-  }
+  })();
 </script>
 <style is:global>
   [data-lugares] [data-esp] { position: relative; outline: 3px solid #e30613; outline-offset: 2px; }
@@ -25,4 +50,15 @@ import { MARCAR_LUGARES } from '../lib/news';
     position: absolute; top: 8px; left: 8px; z-index: 5; padding: 4px 10px; border-radius: 6px;
     background: #e30613; color: #fff; font: 800 .85rem/1.2 system-ui, sans-serif; letter-spacing: .02em; pointer-events: none;
   }
+  .lugares-aviso {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1000;
+    display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 999px;
+    background: #141416; color: #fff; font: 600 .85rem/1.2 system-ui, sans-serif; box-shadow: 0 6px 24px rgb(0 0 0 / .3);
+    white-space: nowrap;
+  }
+  .lugares-aviso::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #e30613; }
+  .lugares-aviso button {
+    border: 0; border-radius: 999px; padding: 6px 14px; background: #e30613; color: #fff; font: inherit; font-weight: 800; cursor: pointer;
+  }
+  .lugares-aviso button:hover { background: #c10510; }
 </style>
