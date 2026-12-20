@@ -8,7 +8,7 @@ import ClimaDolar from '../components/ClimaDolar.astro';
 import Newsletter from '../components/Newsletter.astro';
 import OpinionCard from '../components/OpinionCard.astro';
 import { formatTime } from '../lib/format';
-import { getFeatured, getLatest, getByCategory, getOpinion, getSectionsWithArticles, hayAvisos } from '../lib/news';
+import { getAllArticles, getFeatured, getLatest, getByCategory, getOpinion, getSectionsWithArticles, hayAvisos } from '../lib/news';
 import { site } from '../lib/site';
 
 const featured = getFeatured();
@@ -32,6 +32,11 @@ const blocks = secs
   .filter((b) => b.items.length > 0);
 const [lead, side1, side2, wide, duoA, duoB, ...rest] = blocks;
 const opinion = getOpinion(3);
+
+// «Ver más» al final: el resto de las notas, de la más nueva a la más vieja, de a 10
+const enPortada = new Set([...used, ...latest.map((a) => a.slug), ...opinion.map((a) => a.slug)]);
+const anteriores = getAllArticles().filter((a) => !enPortada.has(a.slug));
+const grupos = Array.from({ length: Math.ceil(anteriores.length / 10) }, (_, i) => anteriores.slice(i * 10, i * 10 + 10));
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'NewsMediaOrganization',
@@ -142,8 +147,35 @@ const jsonLd = {
     </div>
   )}
 
+  {grupos.length > 0 && (
+    <section class="container section mas" aria-label="Noticias anteriores" data-mas>
+      <div class="mas-lista">
+        {grupos.map((g) => (
+          <div class="mas-grupo" hidden>
+            {g.map((a) => <ArticleCard article={a} variant="horizontal" mobileRow />)}
+          </div>
+        ))}
+      </div>
+      <p class="visually-hidden" aria-live="polite" data-mas-aviso></p>
+      <button type="button" class="mas-btn" data-mas-btn>Ver más</button>
+    </section>
+  )}
+
   <div class="container section"><Newsletter /></div>
 </Base>
+
+<script>
+  // «Ver más»: muestra 10 notas anteriores por vez
+  const mas = document.querySelector<HTMLElement>('[data-mas]');
+  const btn = mas?.querySelector<HTMLButtonElement>('[data-mas-btn]');
+  btn?.addEventListener('click', () => {
+    const grupo = mas!.querySelector<HTMLElement>('.mas-grupo[hidden]');
+    if (grupo) grupo.hidden = false;
+    const quedan = mas!.querySelectorAll('.mas-grupo[hidden]').length;
+    mas!.querySelector('[data-mas-aviso]')!.textContent = `Se cargaron ${grupo?.children.length ?? 0} noticias más.`;
+    if (!quedan) btn.hidden = true;
+  });
+</script>
 
 <style>
   .cd-wrap { margin-block: clamp(8px, 2vw, 16px); }
@@ -168,6 +200,21 @@ const jsonLd = {
   .latest-all { margin-top: 18px; height: 46px; }
 
   :global(.sp-top) { margin-block: 8px; }
+
+  /* «Ver más»: noticias anteriores al final de la portada */
+  .mas { display: flex; flex-direction: column; align-items: center; gap: 24px; padding-top: 8px; }
+  .mas-lista { width: 100%; display: grid; gap: 18px; }
+  .mas-lista:not(:has(.mas-grupo:not([hidden]))) { display: none; }
+  .mas-grupo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .mas-grupo[hidden] { display: none; }
+  .mas-grupo > :global(*) { padding-top: 18px; border-top: 1px solid var(--border); }
+  .mas-btn {
+    min-width: 200px; height: 48px; padding: 0 32px; border: 1px solid var(--border); border-radius: 4px; cursor: pointer;
+    background: var(--bg-soft); color: var(--text); font: inherit; font-size: .9rem; font-weight: 800;
+    letter-spacing: .08em; text-transform: uppercase; transition: background .15s, color .15s;
+  }
+  .mas-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .mas-btn[hidden] { display: none; }
 
   .stack, .politica, .cols-2, .cols-3, .cols-4 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .stack > :global(* + *), .cols-3 > :global(* + *), .cols-4 > :global(* + *) { padding-top: 18px; border-top: 1px solid var(--border); }
@@ -201,6 +248,7 @@ const jsonLd = {
     .top-secondary, .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .politica { grid-template-columns: 1.25fr 1fr; }
     .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 4vw, 56px); }
+    .mas-grupo { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 4vw, 56px); }
   }
 
   /* ===== 1024 px: escritorio ===== */
