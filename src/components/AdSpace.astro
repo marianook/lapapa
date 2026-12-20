@@ -11,16 +11,16 @@ interface Props {
   format?: 'banner' | 'caja' | 'vertical' | 'feed' | 'nota';
   class?: string;
 }
-import { hayAvisos } from '../lib/news';
+import { hayAvisos, OCULTAR_LUGARES_VACIOS } from '../lib/news';
 const { format = 'banner', class: cls } = Astro.props;
 // Mismo número que en el mapa de publicidades del panel
 const NUM = { banner: 1, caja: 2, vertical: 3, feed: 4, nota: 5 } as const;
 const NOMBRE = { banner: 'Banner de portada', caja: 'Lateral arriba', vertical: 'Lateral vertical', feed: 'Entre las notas', nota: 'Dentro de la nota' } as const;
-// Sin avisos cargados para este lugar, el espacio queda oculto (se ve con ?lugares)
+// Sin avisos para este lugar se ve el espacio reservado, salvo que se pida ocultarlos (se ven igual con ?lugares)
 const oculto = !hayAvisos(format);
 const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320×480 · 300×600', feed: '300×250 · 300×300', nota: '300×250 · 728×90' };
 ---
-<div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format} data-num={NUM[format]} data-nombre={NOMBRE[format]} hidden={oculto}>
+<div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format} data-num={NUM[format]} data-nombre={NOMBRE[format]} data-ocultar-vacio={OCULTAR_LUGARES_VACIOS ? '' : undefined} hidden={oculto}>
   <slot>
     <span class="esp-label">Publicidad</span>
     <span class="esp-size">{sizes[format]}</span>
