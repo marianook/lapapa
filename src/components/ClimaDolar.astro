@@ -1,0 +1,194 @@
+---
+/**
+ * Bloque de portada con el clima (hoy y los dos días siguientes) y el dólar
+ * (compra y venta, con flechas para pasar de un tipo a otro).
+ * Arranca con los datos tomados al compilar y el navegador los actualiza
+ * cada vez que el encabezado vuelve a pedirlos (evento «lp:live»).
+ */
+import Icon from './Icon.astro';
+import IconoClima from './IconoClima.astro';
+import { climaInicial, dolaresIniciales } from '../lib/live';
+import { cuando, estadoClima, nombreDia, pesos } from '../lib/live-format';
+
+const ORDEN = ['blue', 'oficial', 'bolsa', 'contadoconliqui', 'tarjeta', 'cripto', 'mayorista'];
+const dolares = ORDEN.map((c) => dolaresIniciales.find((d) => d.casa === c)).filter((d) => !!d);
+const d0 = dolares[0];
+const c = climaInicial;
+const hoy = c?.dias[0];
+const estadoHoy = c ? estadoClima(c.code, c.isDay) : null;
+const proximos = c?.dias.slice(1, 3) ?? [];
+const g = (n: number) => `${Math.round(n)}°`;
+---
+{(c || d0) && (
+  <section class="cd" aria-label="Clima y dólar" data-cd>
+    {c && estadoHoy && (
+      <div class="cd-clima">
+        <div class="cd-hoy">
+          <p class="cd-k">Hoy en Tucumán</p>
+          <p class="cd-estado" data-cd-estado>{estadoHoy.texto}</p>
+          <div class="cd-temp">
+            <span data-cd-temp>{g(c.temp)}</span>
+            <IconoClima icono={estadoHoy.icono} size={52} class="cd-ico" />
+          </div>
+          <p class="cd-mm" data-cd-mm hidden={!hoy}>
+            <span title="Mínima"><span class="baja">↓</span> <span data-k="min">{hoy ? g(hoy.min) : ''}</span></span>
+            <span title="Máxima"><span class="alta">↑</span> <span data-k="max">{hoy ? g(hoy.max) : ''}</span></span>
+            <span title="Probabilidad de lluvia"><Icon name="drop" size={14} /> <span data-k="lluvia">{hoy?.lluvia != null ? `${hoy.lluvia}%` : '—'}</span></span>
+          </p>
+        </div>
+        {proximos.length > 0 && (
+          <ul class="cd-dias">
+            {proximos.map((d, i) => {
+              const e = estadoClima(d.code);
+              return (
+                <li data-cd-dia={i + 1}>
+                  <div>
+                    <p class="cd-k" data-k="dia">{nombreDia(d.fecha)}</p>
+                    <p class="cd-dia-estado" data-k="estado">{e.texto}</p>
+                    <p class="cd-mm">
+                      <span title="Mínima"><span class="baja">↓</span> <span data-k="min">{g(d.min)}</span></span>
+                      <span title="Máxima"><span class="alta">↑</span> <span data-k="max">{g(d.max)}</span></span>
+                      <span title="Probabilidad de lluvia"><Icon name="drop" size={14} /> <span data-k="lluvia">{d.lluvia != null ? `${d.lluvia}%` : '—'}</span></span>
+                    </p>
+                  </div>
+                  <IconoClima icono={e.icono} size={34} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    )}
+
+    {d0 && (
+      <div class="cd-dolar" data-cd-dolar data-casas={JSON.stringify(dolares)}>
+        <div class="cd-dolar-head">
+          <button type="button" class="cd-flecha cd-flecha--ant" data-cd-ant aria-label="Cotización anterior"><Icon name="chevron" size={20} /></button>
+          <a href="/dolar-hoy" class="cd-dolar-nombre">Dólar <span data-cd-nombre>{d0.nombre}</span></a>
+          <button type="button" class="cd-flecha" data-cd-sig aria-label="Cotización siguiente"><Icon name="chevron" size={20} /></button>
+        </div>
+        <a href="/dolar-hoy" class="cd-precios" aria-live="polite">
+          <span><small>Compra</small><strong data-cd-compra>{pesos(d0.compra)}</strong></span>
+          <span><small>Venta</small><strong data-cd-venta>{pesos(d0.venta)}</strong></span>
+        </a>
+        <p class="cd-pie">
+          <span data-cd-cuando>{d0.fecha ? `Actualizado ${cuando(d0.fecha)}` : ''}</span>
+          <a href="/dolar-hoy">Todas las cotizaciones <Icon name="arrow" size={13} /></a>
+        </p>
+      </div>
+    )}
+  </section>
+)}
+
+<script>
+  import { cuando, estadoClima, nombreDia, pesos, type Clima, type Cotizacion } from '../lib/live-format';
+
+  const caja = document.querySelector<HTMLElement>('[data-cd]');
+  if (caja) {
+    const g = (n: number) => `${Math.round(n)}°`;
+    const set = (root: Element | null, k: string, v: string) => { const el = root?.querySelector(`[data-k="${k}"]`); if (el) el.textContent = v; };
+
+    // ---- Dólar: carrusel ----
+    const dol = caja.querySelector<HTMLElement>('[data-cd-dolar]');
+    let casas: Cotizacion[] = dol ? JSON.parse(dol.dataset.casas || '[]') : [];
+    let i = 0;
+    const pintar = () => {
+      const d = casas[i];
+      if (!dol || !d) return;
+      dol.querySelector('[data-cd-nombre]')!.textContent = d.nombre;
+      dol.querySelector('[data-cd-compra]')!.textContent = pesos(d.compra);
+      dol.querySelector('[data-cd-venta]')!.textContent = pesos(d.venta);
+      dol.querySelector('[data-cd-cuando]')!.textContent = d.fecha ? `Actualizado ${cuando(d.fecha)}` : '';
+    };
+    dol?.querySelector('[data-cd-ant]')?.addEventListener('click', () => { i = (i - 1 + casas.length) % casas.length; pintar(); });
+    dol?.querySelector('[data-cd-sig]')?.addEventListener('click', () => { i = (i + 1) % casas.length; pintar(); });
+
+    // ---- Clima ----
+    const pintarClima = (c: Clima) => {
+      const e = estadoClima(c.code, c.isDay);
+      caja.querySelector('[data-cd-estado]')!.textContent = e.texto;
+      caja.querySelector('[data-cd-temp]')!.textContent = g(c.temp);
+      caja.querySelector<HTMLElement>('.cd-ico')!.dataset.wxIcon = e.icono;
+      const hoy = c.dias[0];
+      const mm = caja.querySelector<HTMLElement>('[data-cd-mm]');
+      if (hoy && mm) {
+        set(mm, 'min', g(hoy.min)); set(mm, 'max', g(hoy.max)); set(mm, 'lluvia', hoy.lluvia != null ? `${hoy.lluvia}%` : '—');
+        mm.hidden = false;
+      }
+      caja.querySelectorAll<HTMLElement>('[data-cd-dia]').forEach((li) => {
+        const d = c.dias[Number(li.dataset.cdDia)];
+        if (!d) return;
+        const ed = estadoClima(d.code);
+        set(li, 'dia', nombreDia(d.fecha)); set(li, 'estado', ed.texto);
+        set(li, 'min', g(d.min)); set(li, 'max', g(d.max)); set(li, 'lluvia', d.lluvia != null ? `${d.lluvia}%` : '—');
+        li.querySelector<HTMLElement>('.ico-clima')!.dataset.wxIcon = ed.icono;
+      });
+    };
+
+    // Datos nuevos que pide el encabezado cada 5 minutos
+    const recibir = ({ dolares, clima }: { dolares?: Cotizacion[]; clima?: Clima | null }) => {
+      if (dolares?.length) {
+        const actual = casas[i]?.casa;
+        const orden = casas.map((d) => d.casa);
+        casas = orden.map((k) => dolares.find((d) => d.casa === k)).filter((d): d is Cotizacion => !!d);
+        i = Math.max(0, casas.findIndex((d) => d.casa === actual));
+        pintar();
+      }
+      if (clima) pintarClima(clima);
+    };
+    document.addEventListener('lp:live', (ev) => recibir((ev as CustomEvent).detail));
+    if ((window as any).__lpLive) recibir((window as any).__lpLive);
+  }
+</script>
+
+<style>
+  .cd {
+    display: grid; gap: 0; border: 1px solid var(--border); border-radius: var(--radius-l);
+    background: var(--surface); overflow: hidden;
+  }
+  .cd-k { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint); }
+  .cd-mm { display: flex; gap: 14px; font-size: .9rem; font-variant-numeric: tabular-nums; color: var(--text-soft); }
+  .cd-mm > span { display: inline-flex; align-items: center; gap: 3px; }
+  .cd-mm :global(svg) { color: var(--text-faint); }
+  .baja { color: #2563eb; font-weight: 700; }
+  .alta { color: var(--accent); font-weight: 700; }
+
+  .cd-clima { display: grid; gap: 12px; padding: 18px 20px; }
+  .cd-hoy { display: grid; gap: 4px; justify-items: start; }
+  .cd-estado { font-weight: 800; font-size: 1.05rem; }
+  .cd-temp { display: flex; align-items: center; gap: 10px; font-size: 3.2rem; font-weight: 300; line-height: 1; letter-spacing: -.02em; margin: 4px 0 6px; }
+  .cd-temp :global(.ico-clima) { color: var(--text); }
+
+  .cd-dias { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--border); }
+  .cd-dias li { padding-block: 10px; }
+  .cd-dias li + li { border-top: 1px solid var(--border); }
+  .cd-dias li { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .cd-dias li > div { display: grid; gap: 3px; }
+  .cd-dia-estado { font-weight: 700; font-size: .92rem; }
+  .cd-dias :global(.ico-clima) { color: var(--text-soft); flex: none; }
+
+  .cd-dolar { display: grid; gap: 10px; align-content: center; padding: 18px 20px; border-top: 1px solid var(--border); }
+  .cd-dolar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cd-dolar-nombre { font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: var(--text); text-decoration: none; }
+  .cd-dolar-nombre:hover { color: var(--accent); }
+  .cd-flecha { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--bg-soft); color: var(--text); cursor: pointer; }
+  .cd-flecha:hover { background: var(--bg-muted); }
+  .cd-flecha--ant :global(svg) { transform: rotate(180deg); }
+  .cd-precios { display: grid; grid-template-columns: 1fr 1fr; text-align: center; color: var(--text); text-decoration: none; }
+  .cd-precios > span { display: grid; gap: 2px; padding-block: 4px; }
+  .cd-precios > span + span { border-left: 1px solid var(--border); }
+  .cd-precios small { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint); }
+  .cd-precios strong { font-size: 1.9rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .cd-pie { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .76rem; color: var(--text-faint); }
+  .cd-pie a { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--link); text-decoration: none; }
+  .cd-pie a:hover { text-decoration: underline; }
+
+  @media (min-width: 700px) {
+    .cd-clima { grid-template-columns: auto 1fr; gap: 28px; align-items: center; }
+    .cd-dias { border-top: 0; padding-left: 28px; border-left: 1px solid var(--border); }
+  }
+  @media (min-width: 1000px) {
+    .cd { grid-template-columns: 1.7fr 1fr; }
+    .cd-dolar { border-top: 0; border-left: 1px solid var(--border); padding-inline: 28px; }
+  }
+</style>

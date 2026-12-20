@@ -4,6 +4,7 @@ import AdSpace from '../components/AdSpace.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import SectionHead from '../components/SectionHead.astro';
 import Lateral from '../components/Lateral.astro';
+import ClimaDolar from '../components/ClimaDolar.astro';
 import Newsletter from '../components/Newsletter.astro';
 import OpinionCard from '../components/OpinionCard.astro';
 import { formatTime } from '../lib/format';
@@ -66,6 +67,8 @@ const jsonLd = {
       <a href="/buscar" class="btn btn--ghost latest-all">Ver todas las noticias</a>
     </aside>
   </section>
+
+  <div class="container cd-wrap"><ClimaDolar /></div>
 
   <div class="container"><AdSpace format="banner" class="sp-top" /></div>
 
@@ -140,6 +143,7 @@ const jsonLd = {
 </Base>
 
 <style>
+  .cd-wrap { margin-top: clamp(8px, 2vw, 16px); }
   /* ===== Base: celular ===== */
   .top { display: grid; gap: 28px; padding-top: 16px; }
   .top-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }

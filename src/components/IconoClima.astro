@@ -1,0 +1,19 @@
+---
+/** Ícono del tiempo que el navegador puede cambiar (atributo data-wx-icon). */
+import Icon from './Icon.astro';
+interface Props { icono: string; size?: number; class?: string; }
+const { icono, size = 20, class: cls } = Astro.props;
+const ICONOS = ['sun', 'moon', 'partly', 'cloud', 'fog', 'rain', 'snow', 'storm'] as const;
+---
+<span class:list={['ico-clima', cls]} data-wx-icon={icono} aria-hidden="true">
+  {ICONOS.map((n) => <Icon name={n} size={size} class={`wx-${n}`} />)}
+</span>
+
+<style is:global>
+  .ico-clima { display: inline-grid; }
+  .ico-clima > svg { grid-area: 1 / 1; display: none; }
+  .ico-clima[data-wx-icon='sun'] > .wx-sun, .ico-clima[data-wx-icon='moon'] > .wx-moon,
+  .ico-clima[data-wx-icon='partly'] > .wx-partly, .ico-clima[data-wx-icon='cloud'] > .wx-cloud,
+  .ico-clima[data-wx-icon='fog'] > .wx-fog, .ico-clima[data-wx-icon='rain'] > .wx-rain,
+  .ico-clima[data-wx-icon='snow'] > .wx-snow, .ico-clima[data-wx-icon='storm'] > .wx-storm { display: block; }
+</style>

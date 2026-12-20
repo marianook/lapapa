@@ -5,7 +5,7 @@ import { todayLong } from '../lib/format';
 import Icon from './Icon.astro';
 import HScroll from './HScroll.astro';
 import { dolaresIniciales, climaInicial } from '../lib/live';
-import { estadoClima, hora, pesos } from '../lib/live-format';
+import { cuando, estadoClima, pesos } from '../lib/live-format';
 
 interface Props { current?: string; }
 const { current } = Astro.props;
@@ -114,9 +114,10 @@ const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
       </tbody>
     </table>
     <p class="fx-foot">
-      <span data-fx-updated>{ultimaFx ? `Actualizado a las ${hora(ultimaFx)}` : ''}</span>
+      <span data-fx-updated>{ultimaFx ? `Actualizado ${cuando(ultimaFx)}` : ''}</span>
       <span>Fuente: DolarAPI</span>
     </p>
+    <a href="/dolar-hoy" class="btn btn--ghost fx-all">Ver la página del dólar <Icon name="arrow" size={14} /></a>
   </div>
 </dialog>
 
@@ -205,6 +206,7 @@ const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
   .fx-table thead th { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint); padding-top: 4px; }
   .fx-table tbody th { font-weight: 700; }
   .fx-table td strong { font-weight: 800; }
+  .fx-all { display: flex; justify-content: center; gap: 6px; margin-top: 14px; width: 100%; }
   .fx-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: .78rem; color: var(--text-faint); }
 
   @media (min-width: 600px) {
@@ -379,7 +381,7 @@ const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
     });
   });
   // ---------- Dólar y clima en vivo ----------
-  import { CLIMA_URL, DOLAR_URL, estadoClima, hora, parseClima, parseDolares, pesos } from '../lib/live-format';
+  import { CLIMA_URL, DOLAR_URL, cuando, estadoClima, parseClima, parseDolares, pesos } from '../lib/live-format';
   const CINCO_MIN = 5 * 60_000;
   function leerCache(k: string) { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } }
   function guardarCache(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch {} }
@@ -396,6 +398,12 @@ const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
       return c?.v ?? null; // si falla, último valor conocido
     }
   }
+  // Comparte los datos con otros bloques de la página (clima y dólar de portada, página del dólar)
+  function avisar(detail: Record<string, unknown>) {
+    const w = window as any;
+    w.__lpLive = { ...(w.__lpLive || {}), ...detail };
+    document.dispatchEvent(new CustomEvent('lp:live', { detail }));
+  }
   async function actualizarDolar() {
     const lista = parseDolares(await pedir(DOLAR_URL, 'lp-dolar'));
     if (!lista.length) return;
@@ -408,12 +416,13 @@ const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
       }
     }
     const ultima = lista.map((d) => d.fecha).sort().pop();
-    const upd = document.querySelector('[data-fx-updated]');
-    if (upd && ultima) upd.textContent = `Actualizado a las ${hora(ultima)}`;
+    if (ultima) document.querySelectorAll('[data-fx-updated]').forEach((el) => (el.textContent = `Actualizado ${cuando(ultima)}`));
     document.querySelector<HTMLElement>('.fx-item')?.removeAttribute('hidden');
+    avisar({ dolares: lista });
   }
   async function actualizarClima() {
     const c = parseClima(await pedir(CLIMA_URL, 'lp-clima'));
+    if (c) avisar({ clima: c });
     const li = document.querySelector<HTMLElement>('[data-wx]');
     if (!c || !li) return;
     const e = estadoClima(c.code, c.isDay);

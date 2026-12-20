@@ -2,7 +2,7 @@
 /** Bloque de la columna derecha con el dólar del día (se actualiza solo en el navegador). */
 import Icon from './Icon.astro';
 import { dolaresIniciales } from '../lib/live';
-import { pesos, hora } from '../lib/live-format';
+import { pesos, cuando } from '../lib/live-format';
 const filas = dolaresIniciales.filter((d) => ['oficial', 'blue', 'bolsa', 'tarjeta'].includes(d.casa));
 const ultima = filas.map((d) => d.fecha).sort().pop() ?? '';
 ---
@@ -17,7 +17,8 @@ const ultima = filas.map((d) => d.fecha).sort().pop() ?? '';
         </div>
       ))}
     </dl>
-    <p class="cot-foot">Precio de venta{ultima ? ` · ${hora(ultima)}` : ''} · Fuente: DolarAPI</p>
+    <p class="cot-foot">Precio de venta · <span data-fx-updated>{ultima ? `Actualizado ${cuando(ultima)}` : ''}</span></p>
+    <a href="/dolar-hoy" class="cot-link">Todas las cotizaciones →</a>
   </section>
 )}
 
@@ -27,6 +28,8 @@ const ultima = filas.map((d) => d.fecha).sort().pop() ?? '';
   .cot dl { margin: 0; }
   .cot dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
   .cot dl > div:last-child { border-bottom: 0; }
+  .cot-link { display: inline-block; margin-top: 8px; font-size: .82rem; font-weight: 700; color: var(--link); text-decoration: none; }
+  .cot-link:hover { text-decoration: underline; }
   .cot dt { color: var(--text-soft); font-weight: 600; }
   .cot dd { margin: 0; font-variant-numeric: tabular-nums; }
   .cot-foot { margin-top: 8px; font-size: .75rem; color: var(--text-faint); }

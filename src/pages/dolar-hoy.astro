@@ -1,0 +1,162 @@
+---
+/** Página del dólar: todas las cotizaciones (compra y venta) y una calculadora. */
+import Base from '../layouts/Base.astro';
+import Lateral from '../components/Lateral.astro';
+import AdSpace from '../components/AdSpace.astro';
+import Icon from '../components/Icon.astro';
+import { dolaresIniciales } from '../lib/live';
+import { cuando, pesos } from '../lib/live-format';
+
+const ORDEN = ['blue', 'oficial', 'bolsa', 'contadoconliqui', 'tarjeta', 'cripto', 'mayorista'];
+const AYUDA: Record<string, string> = {
+  blue: 'El que se compra y vende en el mercado informal.',
+  oficial: 'Precio en los bancos (Banco Nación).',
+  bolsa: 'Dólar MEP: se compra con bonos, de forma legal.',
+  contadoconliqui: 'Contado con liquidación: para sacar dólares al exterior.',
+  tarjeta: 'Para compras en el exterior con tarjeta, con impuestos.',
+  cripto: 'Precio en las plataformas de criptomonedas.',
+  mayorista: 'El que usan bancos y empresas entre sí.',
+};
+const dolares = ORDEN.map((c) => dolaresIniciales.find((d) => d.casa === c)).filter((d) => !!d);
+const ultima = dolares.map((d) => d.fecha).sort().pop() ?? '';
+---
+<Base title="Dólar hoy: cotización del blue, oficial, MEP y más" description="Cotización del dólar blue, oficial, MEP, CCL, tarjeta y cripto en Argentina, actualizada durante el día.">
+  <header class="dh-head">
+    <div class="container">
+      <p class="kicker">Economía</p>
+      <h1>Dólar hoy</h1>
+      <p class="dh-desc">Cotización de compra y venta en Argentina. <span data-fx-updated>{ultima ? `Actualizado ${cuando(ultima)}` : ''}</span></p>
+    </div>
+  </header>
+
+  <div class="container with-aside">
+    <section aria-label="Cotizaciones">
+      {dolares.length === 0 ? (
+        <p class="dh-vacio">No pudimos obtener las cotizaciones en este momento. Probá de nuevo en unos minutos.</p>
+      ) : (
+        <ul class="dh-grid" data-dh data-casas={JSON.stringify(dolares)}>
+          {dolares.map((d) => (
+            <li class:list={['dh-card', { 'dh-card--blue': d.casa === 'blue' }]} data-casa={d.casa}>
+              <h2>Dólar {d.nombre}</h2>
+              <p class="dh-ayuda">{AYUDA[d.casa]}</p>
+              <div class="dh-precios">
+                <span><small>Compra</small><strong data-k="compra">{pesos(d.compra)}</strong></span>
+                <span><small>Venta</small><strong data-k="venta">{pesos(d.venta)}</strong></span>
+              </div>
+              <p class="dh-fecha" data-k="fecha">{d.fecha ? cuando(d.fecha) : ''}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {dolares.length > 0 && (
+        <form class="dh-calc" data-calc onsubmit="return false">
+          <h2><Icon name="trend" size={18} /> Calculadora</h2>
+          <div class="dh-calc-fila">
+            <label>
+              <span>Monto</span>
+              <input type="number" inputmode="decimal" min="0" step="any" value="100" data-calc-monto />
+            </label>
+            <label>
+              <span>Tengo</span>
+              <select data-calc-dir>
+                <option value="usd">Dólares → pesos</option>
+                <option value="ars">Pesos → dólares</option>
+              </select>
+            </label>
+            <label>
+              <span>Dólar</span>
+              <select data-calc-casa>
+                {dolares.map((d) => <option value={d.casa}>{d.nombre}</option>)}
+              </select>
+            </label>
+          </div>
+          <p class="dh-calc-res" aria-live="polite" data-calc-res></p>
+          <p class="dh-calc-nota">Dólares a pesos se calcula con el precio de compra (lo que te pagan); pesos a dólares, con el de venta (lo que te cobran).</p>
+        </form>
+      )}
+
+      <AdSpace format="nota" />
+
+      <p class="dh-nota">
+        Los precios se actualizan solos mientras tenés la página abierta. Los fines de semana y feriados
+        el mercado no opera, por eso se mantiene el último precio del día hábil anterior. Fuente: DolarAPI.
+      </p>
+    </section>
+    <aside><Lateral /></aside>
+  </div>
+</Base>
+
+<script>
+  import { cuando, pesos, type Cotizacion } from '../lib/live-format';
+
+  const grid = document.querySelector<HTMLElement>('[data-dh]');
+  let datos: Cotizacion[] = [];
+  if (grid) datos = JSON.parse(grid.dataset.casas || '[]');
+
+  // ---- Calculadora ----
+  const f = document.querySelector<HTMLFormElement>('[data-calc]');
+  const calcular = () => {
+    if (!f) return;
+    const monto = Number((f.querySelector('[data-calc-monto]') as HTMLInputElement).value) || 0;
+    const dir = (f.querySelector('[data-calc-dir]') as HTMLSelectElement).value;
+    const casa = (f.querySelector('[data-calc-casa]') as HTMLSelectElement).value;
+    const d = datos.find((x) => x.casa === casa);
+    const res = f.querySelector('[data-calc-res]')!;
+    if (!d) { res.textContent = ''; return; }
+    const usd = (n: number) => 'US$ ' + n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
+    if (dir === 'usd') res.textContent = d.compra ? `${usd(monto)} = ${pesos(Math.round(monto * d.compra * 100) / 100)}` : 'Sin precio de compra para este dólar.';
+    else res.textContent = d.venta ? `${pesos(monto)} = ${usd(monto / d.venta)}` : 'Sin precio de venta para este dólar.';
+  };
+  f?.addEventListener('input', calcular);
+  calcular();
+
+  // ---- Datos nuevos (los pide el encabezado cada 5 minutos) ----
+  const recibir = ({ dolares }: { dolares?: Cotizacion[] }) => {
+    if (!dolares?.length || !grid) return;
+    datos = dolares;
+    for (const d of dolares) {
+      const li = grid.querySelector(`[data-casa="${d.casa}"]`);
+      if (!li) continue;
+      li.querySelector('[data-k="compra"]')!.textContent = pesos(d.compra);
+      li.querySelector('[data-k="venta"]')!.textContent = pesos(d.venta);
+      li.querySelector('[data-k="fecha"]')!.textContent = d.fecha ? cuando(d.fecha) : '';
+    }
+    calcular();
+  };
+  document.addEventListener('lp:live', (ev) => recibir((ev as CustomEvent).detail));
+  if ((window as any).__lpLive) recibir((window as any).__lpLive);
+</script>
+
+<style>
+  .dh-head { background: var(--bg-soft); border-bottom: 1px solid var(--border); padding-block: 24px; }
+  .dh-head h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -.035em; text-transform: uppercase; line-height: 1; margin: 6px 0 8px; }
+  .dh-desc { color: var(--text-soft); }
+  .with-aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 24px; }
+  .with-aside > section { display: grid; gap: 24px; align-content: start; }
+
+  .dh-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .dh-card { display: grid; gap: 6px; align-content: start; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); }
+  .dh-card--blue { border-color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+  .dh-card h2 { font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+  .dh-ayuda { font-size: .8rem; color: var(--text-soft); min-height: 2.4em; }
+  .dh-precios { display: grid; grid-template-columns: 1fr 1fr; margin-top: 4px; }
+  .dh-precios > span { display: grid; gap: 2px; }
+  .dh-precios > span + span { border-left: 1px solid var(--border); padding-left: 14px; }
+  .dh-precios small { font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint); }
+  .dh-precios strong { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .dh-fecha { font-size: .74rem; color: var(--text-faint); }
+  .dh-vacio { color: var(--text-soft); }
+
+  .dh-calc { display: grid; gap: 12px; padding: 18px 20px; border-radius: var(--radius-l); background: var(--bg-soft); }
+  .dh-calc h2 { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 800; text-transform: uppercase; }
+  .dh-calc h2 :global(svg) { color: var(--accent); }
+  .dh-calc-fila { display: grid; gap: 10px; }
+  .dh-calc label { display: grid; gap: 4px; font-size: .78rem; font-weight: 700; color: var(--text-soft); }
+  .dh-calc input, .dh-calc select { font: inherit; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+  .dh-calc-res { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .dh-calc-nota, .dh-nota { font-size: .8rem; color: var(--text-faint); }
+
+  @media (min-width: 640px) { .dh-calc-fila { grid-template-columns: 1fr 1.2fr 1fr; } }
+  @media (min-width: 1024px) { .with-aside { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; } }
+</style>
