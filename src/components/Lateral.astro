@@ -1,0 +1,45 @@
+---
+/**
+ * Columna derecha del sitio (portada, secciones y notas). El orden y los
+ * bloques se eligen en el panel: Publicidad › Columna derecha.
+ * Si el último bloque es una publicidad, en computadora queda fija al bajar.
+ */
+import AdSpace from './AdSpace.astro';
+import MostRead from './MostRead.astro';
+import Cotizaciones from './Cotizaciones.astro';
+import { columna } from '../lib/news';
+
+const ultimo = columna.length - 1;
+const esAviso = (t: string) => t.startsWith('aviso-');
+---
+<div class="lateral">
+  {columna.map((b, i) => {
+    const bloque =
+      b.tipo === 'aviso-caja' ? <AdSpace format="caja" /> :
+      b.tipo === 'aviso-vertical' ? <AdSpace format="vertical" /> :
+      b.tipo === 'masLeido' ? <MostRead /> :
+      b.tipo === 'dolar' ? <Cotizaciones /> :
+      b.tipo === 'html' && b.codigo ? (
+        <section class="lateral-html">
+          {b.titulo && <h2 class="lateral-titulo">{b.titulo}</h2>}
+          <div set:html={b.codigo} />
+        </section>
+      ) : null;
+    if (!bloque) return null;
+    return i === ultimo && esAviso(b.tipo) ? <div class="lateral-fijo">{bloque}</div> : bloque;
+  })}
+</div>
+
+<style>
+  .lateral { display: grid; gap: 24px; align-content: start; height: 100%; }
+  .lateral-html { display: grid; gap: 12px; }
+  .lateral-html :global(iframe) { max-width: 100%; }
+  .lateral-html :global(iframe[src*="youtube"]) { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--radius); }
+  .lateral-titulo { font-size: 1rem; font-weight: 800; text-transform: uppercase; }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .lateral { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  }
+  @media (min-width: 1024px) {
+    .lateral-fijo { position: sticky; top: 72px; }
+  }
+</style>

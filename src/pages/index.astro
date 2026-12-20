@@ -3,11 +3,11 @@ import Base from '../layouts/Base.astro';
 import AdSpace from '../components/AdSpace.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import SectionHead from '../components/SectionHead.astro';
-import MostRead from '../components/MostRead.astro';
+import Lateral from '../components/Lateral.astro';
 import Newsletter from '../components/Newsletter.astro';
 import OpinionCard from '../components/OpinionCard.astro';
 import { formatTime } from '../lib/format';
-import { getFeatured, getLatest, getByCategory, getOpinion, getSectionsWithArticles } from '../lib/news';
+import { getFeatured, getLatest, getByCategory, getOpinion, getSectionsWithArticles, hayAvisos } from '../lib/news';
 import { site } from '../lib/site';
 
 const featured = getFeatured();
@@ -24,7 +24,8 @@ function take(slug: string, n: number) {
 }
 const secs = getSectionsWithArticles(2).filter((c) => c.slug !== 'opinion');
 // En el 2.º y el 4.º bloque, el tercer lugar es un aviso «entre las notas» (como en el sitio anterior)
-const conAviso = (i: number) => i === 1 || i === 3;
+// (solo si hay avisos cargados para ese lugar; si no, va una nota más)
+const conAviso = (i: number) => (i === 1 || i === 3) && hayAvisos('feed');
 const blocks = secs
   .map((c, i) => ({ cat: c, aviso: conAviso(i), items: take(c.slug, i === 0 ? 4 : conAviso(i) ? 2 : 3) }))
   .filter((b) => b.items.length > 0);
@@ -93,13 +94,7 @@ const jsonLd = {
         </section>
       ))}
     </div>
-    <aside class="side section">
-      <div class="side-top">
-        <AdSpace format="caja" />
-        <MostRead />
-      </div>
-      <div class="sticky"><AdSpace format="vertical" /></div>
-    </aside>
+    <aside class="side section"><Lateral /></aside>
   </div>
 
   {opinion.length > 0 && (
@@ -172,8 +167,6 @@ const jsonLd = {
   .politica { gap: 24px; align-items: start; }
 
   .with-aside { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .side { display: grid; gap: 24px; align-content: start; }
-  .side-top { display: grid; gap: 24px; align-items: start; }
 
   /* Opinión: carrusel para deslizar con el dedo */
   .opinion { background: var(--ink); color: #fff; margin-block: 16px; --hs-bg: var(--ink); }
@@ -192,7 +185,6 @@ const jsonLd = {
   @media (min-width: 600px) {
     .top-secondary, .cols-3, .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; }
     .top-secondary > :global(* + *), .cols-3 > :global(* + *), .cols-4 > :global(* + *) { padding-top: 0; border-top: 0; }
-    .side-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .op-rail { grid-auto-columns: 46%; }
   }
 
@@ -210,8 +202,6 @@ const jsonLd = {
     .top-main { gap: 32px; }
     .latest { border-left: 1px solid var(--border); padding-left: 32px; }
     .with-aside { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; }
-    .side-top { grid-template-columns: 1fr; }
-    .side .sticky { position: sticky; top: 72px; }
     .op-rail { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; overflow: visible; margin: 0; padding: 0; }
     .rail-hint { display: none; }
   }
