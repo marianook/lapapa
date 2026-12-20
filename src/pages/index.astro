@@ -43,6 +43,9 @@ const jsonLd = {
 <Base jsonLd={jsonLd}>
   <h1 class="visually-hidden">{site.name}: noticias de Tucumán</h1>
 
+  <!-- Banner 1: arriba de todo, antes de la primera nota -->
+  <div class="container"><AdSpace format="banner" class="sp-top" /></div>
+
   <!-- Portada -->
   <section class="container section top">
     <div class="top-main">
@@ -68,9 +71,6 @@ const jsonLd = {
     </aside>
   </section>
 
-  <div class="container cd-wrap"><ClimaDolar /></div>
-
-  <div class="container"><AdSpace format="banner" class="sp-top" /></div>
 
   {lead && (
     <section class="container section" aria-labelledby={`s-${lead.cat.slug}`}>
@@ -83,6 +83,9 @@ const jsonLd = {
       </div>
     </section>
   )}
+
+  <!-- Clima y dólar: pausa entre las secciones -->
+  <div class="container cd-wrap"><ClimaDolar /></div>
 
   <!-- Dos secciones con barra lateral -->
   <div class="container with-aside">
@@ -143,7 +146,7 @@ const jsonLd = {
 </Base>
 
 <style>
-  .cd-wrap { margin-top: clamp(8px, 2vw, 16px); }
+  .cd-wrap { margin-block: clamp(8px, 2vw, 16px); }
   /* ===== Base: celular ===== */
   .top { display: grid; gap: 28px; padding-top: 16px; }
   .top-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
