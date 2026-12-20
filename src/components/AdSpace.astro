@@ -7,18 +7,18 @@
  * Cuando se conecte Google AdSense o los avisos propios, el código va en el <slot />.
  */
 interface Props {
-  /** banner: ancho completo · caja: lateral 300×250 · vertical: lateral alto · feed: entre las notas · nota: dentro del texto */
-  format?: 'banner' | 'caja' | 'vertical' | 'feed' | 'nota';
+  /** banner: ancho completo · caja: lateral 300×250 · vertical: lateral alto · feed: entre las notas · nota-arriba: principio de la nota · nota: final de la nota */
+  format?: 'banner' | 'caja' | 'vertical' | 'feed' | 'nota-arriba' | 'nota';
   class?: string;
 }
 import { hayAvisos, OCULTAR_LUGARES_VACIOS } from '../lib/news';
 const { format = 'banner', class: cls } = Astro.props;
 // Mismo número que en el mapa de publicidades del panel
-const NUM = { banner: 1, caja: 2, vertical: 3, feed: 4, nota: 5 } as const;
-const NOMBRE = { banner: 'Banner de portada', caja: 'Lateral arriba', vertical: 'Lateral vertical', feed: 'Entre las notas', nota: 'Dentro de la nota' } as const;
-// Sin avisos para este lugar se ve el espacio reservado, salvo que se pida ocultarlos (se ven igual con ?lugares)
+const NUM = { banner: 1, caja: 2, vertical: 3, feed: 4, 'nota-arriba': 5, nota: 6 } as const;
+const NOMBRE = { banner: 'Banner de portada', caja: 'Lateral arriba', vertical: 'Lateral vertical', feed: 'Entre las notas', 'nota-arriba': 'Principio de la nota', nota: 'Final de la nota' } as const;
+// Sin avisos para este lugar no se muestra nada (con ?lugares se marcan todos los lugares)
 const oculto = !hayAvisos(format);
-const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320×480 · 300×600', feed: '300×250 · 300×300', nota: '300×250 · 728×90' };
+const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320×480 · 300×600', feed: '300×250 · 300×300', 'nota-arriba': '320×100 · 728×90', nota: '300×250 · 728×90' };
 ---
 <div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format} data-num={NUM[format]} data-nombre={NOMBRE[format]} data-ocultar-vacio={OCULTAR_LUGARES_VACIOS ? '' : undefined} hidden={oculto}>
   <slot>
@@ -51,6 +51,7 @@ const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320�
   .esp--banner { min-height: 100px; }
   .esp--caja { min-height: 250px; }
   .esp--nota { min-height: 250px; }
+  .esp--nota-arriba { min-height: 100px; }
   .esp--vertical { min-height: 480px; }
   .esp--feed { min-height: 250px; }
   @media (min-width: 768px) {

@@ -108,10 +108,12 @@ export const avisos: Aviso[] =
  * (salvo en la vista previa, donde se ven todos los lugares para revisar el diseño).
  */
 /**
- * Lugares sin aviso: por defecto se ve el espacio reservado con el texto «Publicidad».
- * Con OCULTAR_LUGARES_VACIOS=1 (variable de compilación) se esconden hasta que haya un aviso.
+ * Lugares sin aviso: no se muestra nada; el espacio aparece recién cuando hay un aviso cargado.
+ * Con MOSTRAR_LUGARES_VACIOS=1 (variable de compilación) se ve el espacio reservado «Publicidad».
  */
-export const OCULTAR_LUGARES_VACIOS = (process.env.OCULTAR_LUGARES_VACIOS ?? import.meta.env.OCULTAR_LUGARES_VACIOS) === '1';
+export const OCULTAR_LUGARES_VACIOS = (process.env.MOSTRAR_LUGARES_VACIOS ?? import.meta.env.MOSTRAR_LUGARES_VACIOS) !== '1';
+/** Solo para la vista previa: marca todos los lugares numerados, como con ?lugares. */
+export const MARCAR_LUGARES = (process.env.MARCAR_LUGARES ?? import.meta.env.MARCAR_LUGARES) === '1';
 export const hayAvisos = (lugar: string) => !OCULTAR_LUGARES_VACIOS || avisos.some((a) => a.ubicaciones.includes(lugar));
 
 /** Bloques de la columna derecha, en orden (se eligen en el panel: Publicidad › Columna derecha). */

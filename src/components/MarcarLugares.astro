@@ -3,9 +3,10 @@
  * Con ?lugares en la dirección (botón «Ver lugares en el sitio» del panel),
  * marca en rojo cada espacio de publicidad con su número y nombre, tenga o no aviso.
  */
+import { MARCAR_LUGARES } from '../lib/news';
 ---
-<script is:inline>
-  if (/[?&]lugares\b/.test(location.search)) {
+<script is:inline define:vars={{ marcar: MARCAR_LUGARES }}>
+  if (marcar || /[?&]lugares\b/.test(location.search)) {
     document.documentElement.setAttribute('data-lugares', '');
     addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('[data-esp]').forEach((esp) => {

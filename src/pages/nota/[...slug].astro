@@ -76,6 +76,7 @@ const jsonLd = {
 
       <div class="note-main">
         <div class="share-top"><ShareBar url={url} title={article.title} /></div>
+        <AdSpace format="nota-arriba" class="sp-inicio" />
         <div class="prose" data-prose>
           {article.body.map((p) =>
             /^\s*</.test(p) ? <Fragment set:html={p} /> : <p set:html={p} />
@@ -211,6 +212,7 @@ const jsonLd = {
   :global([data-fs='2']) .prose { --fs: 1.35rem; }
 
   :global(.sp-inline) { margin: 8px 0 28px; }
+  :global(.sp-inicio) { margin: 0 0 24px; }
 
   .tags { display: flex; flex-direction: column; gap: 10px; }
   .tags-label { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }

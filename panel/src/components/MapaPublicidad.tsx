@@ -103,8 +103,8 @@ export async function MapaPublicidad({ payload, user }: ServerProps) {
         <figure className="lp-mapa__pagina">
           <figcaption>Portada</figcaption>
           <div className="lp-mapa__barra" />
-          <div className="lp-mapa__destacada" />
           <Lugar v="banner" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
+          <div className="lp-mapa__destacada" />
           <div className="lp-mapa__cuerpo">
             <div className="lp-mapa__grilla">
               <Nota /><Nota /><Lugar v="feed" cuantos={cuantos} />
@@ -133,6 +133,7 @@ export async function MapaPublicidad({ payload, user }: ServerProps) {
           <div className="lp-mapa__cuerpo">
             <div className="lp-mapa__texto">
               <i className="lp-mapa__foto" />
+              <Lugar v="nota-arriba" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
               <i className="lp-mapa__linea" /><i className="lp-mapa__linea" /><i className="lp-mapa__linea lp-mapa__linea--corta" />
               <Lugar v="nota" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
             </div>
