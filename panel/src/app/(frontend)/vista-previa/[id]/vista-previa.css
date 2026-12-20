@@ -22,3 +22,16 @@
 .vp-cuerpo img { max-width: 100%; height: auto; border-radius: 10px; }
 .vp-temas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
 .vp-temas span { background: #eeeef0; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; }
+
+.vp-cuerpo .insert { margin: 1.75em 0; }
+.vp-cuerpo .insert iframe { display: block; width: 100%; border: 0; border-radius: 10px; background: #f1f1f1; }
+.vp-cuerpo .insert--video iframe { aspect-ratio: 16 / 9; height: auto; }
+.vp-cuerpo .insert--mapa iframe { aspect-ratio: 4 / 3; height: auto; }
+.vp-cuerpo .insert--facebook:not(.insert--video) iframe { height: 560px; max-width: 500px; margin-inline: auto; }
+.vp-cuerpo .insert--social { display: flex; justify-content: center; }
+.vp-cuerpo .insert--social blockquote { border: 1px solid #ddd; border-radius: 10px; padding: 1em; font-weight: 400; font-style: normal; max-width: 550px; width: 100%; margin: 0; }
+.vp-cuerpo .insert figcaption { font-size: .82em; color: #666; margin-top: .5em; }
+.vp-cuerpo .insert--destacado { background: #fdeceb; border-left: 4px solid #c12026; border-radius: 0 10px 10px 0; padding: 1em 1.25em; }
+.vp-cuerpo .insert--destacado h3 { margin: 0 0 .4em; }
+.vp-cuerpo .insert--destacado p:last-child { margin-bottom: 0; }
+.vp-cuerpo hr { border: 0; border-top: 2px solid #ddd; margin: 2em auto; width: 40%; }

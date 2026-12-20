@@ -2,6 +2,7 @@ import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers.js'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
+import Script from 'next/script'
 import React from 'react'
 import './vista-previa.css'
 
@@ -60,6 +61,10 @@ export default async function VistaPrevia({ params }: { params: Promise<{ id: st
           </figure>
         )}
         <div className="vp-cuerpo" dangerouslySetInnerHTML={{ __html: nota.cuerpoHtml || '' }} />
+        {/* Los scripts dentro del HTML no se ejecutan acá: se cargan aparte */}
+        {/twitter-tweet/.test(nota.cuerpoHtml || '') && <Script src="https://platform.twitter.com/widgets.js" strategy="lazyOnload" />}
+        {/instagram-media/.test(nota.cuerpoHtml || '') && <Script src="https://www.instagram.com/embed.js" strategy="lazyOnload" />}
+        {/tiktok-embed/.test(nota.cuerpoHtml || '') && <Script src="https://www.tiktok.com/embed.js" strategy="lazyOnload" />}
         {nota.temas?.length > 0 && (
           <p className="vp-temas">{nota.temas.map((t: string) => <span key={t}>#{t}</span>)}</p>
         )}

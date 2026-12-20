@@ -1,21 +1,21 @@
-import * as migration_20261217_193439_inicial from './20261217_193439_inicial';
-import * as migration_20261217_201127_fotos_vercel_blob from './20261217_201127_fotos_vercel_blob';
-import * as migration_20261217_210008_publicidades_y_revision from './20261217_210008_publicidades_y_revision';
+import * as migration_20261218_194405_inicial from './20261218_194405_inicial';
+import * as migration_20261219_214259_agregar_usuario from './20261219_214259_agregar_usuario';
+import * as migration_20261220_000023_columna_derecha from './20261220_000023_columna_derecha';
 
 export const migrations = [
   {
-    up: migration_20261217_193439_inicial.up,
-    down: migration_20261217_193439_inicial.down,
-    name: '20261217_193439_inicial',
+    up: migration_20261218_194405_inicial.up,
+    down: migration_20261218_194405_inicial.down,
+    name: '20261218_194405_inicial',
   },
   {
-    up: migration_20261217_201127_fotos_vercel_blob.up,
-    down: migration_20261217_201127_fotos_vercel_blob.down,
-    name: '20261217_201127_fotos_vercel_blob',
+    up: migration_20261219_214259_agregar_usuario.up,
+    down: migration_20261219_214259_agregar_usuario.down,
+    name: '20261219_214259_agregar_usuario',
   },
   {
-    up: migration_20261217_210008_publicidades_y_revision.up,
-    down: migration_20261217_210008_publicidades_y_revision.down,
-    name: '20261217_210008_publicidades_y_revision'
+    up: migration_20261220_000023_columna_derecha.up,
+    down: migration_20261220_000023_columna_derecha.down,
+    name: '20261220_000023_columna_derecha'
   },
 ];

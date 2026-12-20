@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import AdSpace from '../../components/AdSpace.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import OpinionCard from '../../components/OpinionCard.astro';
-import MostRead from '../../components/MostRead.astro';
+import Lateral from '../../components/Lateral.astro';
 import Newsletter from '../../components/Newsletter.astro';
 import { getCategories, getByCategory } from '../../lib/news';
 
@@ -45,12 +45,17 @@ const isOpinion = category.slug === 'opinion';
         <section aria-label={`Más noticias de ${category.name}`}>
           <h2 class="list-title">Todas las noticias</h2>
           <div class="list">
-            {others.length ? others.map((a) => <ArticleCard article={a} variant="horizontal" showCategory={false} showExcerpt />)
+            {others.length ? others.map((a, i) => (
+              <>
+                <ArticleCard article={a} variant="horizontal" showCategory={false} showExcerpt />
+                {(i === 2 || i === 9) && <AdSpace format="feed" />}
+              </>
+            ))
               : <p class="empty">No hay más notas por ahora.</p>}
           </div>
           {/* Paginación: se activa cuando se conecte el CMS */}
         </section>
-        <aside><div class="sticky"><MostRead /><AdSpace format="caja" /></div></aside>
+        <aside><Lateral /></aside>
       </div>
     </>
   )}
@@ -71,7 +76,6 @@ const isOpinion = category.slug === 'opinion';
   .with-aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-bottom: 24px; }
   .list-title { font-size: 1.05rem; font-weight: 800; text-transform: uppercase; padding-bottom: 12px; border-bottom: 2px solid var(--accent); margin-bottom: 4px; }
   .list > :global(*) { padding-block: 18px; border-bottom: 1px solid var(--border); }
-  .sticky { display: grid; gap: 24px; }
   .empty { color: var(--text-soft); padding-block: 24px; }
 
   .opinion-list { background: var(--ink); }
@@ -86,7 +90,6 @@ const isOpinion = category.slug === 'opinion';
     .lead-side > :global(*) { flex: 1; padding-top: 0; border-top: 0; }
     .list > :global(*) { padding-block: 22px; }
     .list :global(.card--horizontal .card-media) { flex-basis: 36%; }
-    .sticky { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     .cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   }
 
@@ -100,6 +103,5 @@ const isOpinion = category.slug === 'opinion';
   /* ===== 1024 px ===== */
   @media (min-width: 1024px) {
     .with-aside { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; }
-    .sticky { position: sticky; top: 72px; grid-template-columns: 1fr; }
   }
 </style>

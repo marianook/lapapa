@@ -95,9 +95,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     portada: Portada;
+    columna: Columna;
   };
   globalsSelect: {
     portada: PortadaSelect<false> | PortadaSelect<true>;
+    columna: ColumnaSelect<false> | ColumnaSelect<true>;
   };
   locale: null;
   widgets: {
@@ -110,22 +112,34 @@ export interface Config {
   };
 }
 export interface UserAuthOperations {
-  forgotPassword: {
-    email: string;
-    password: string;
-  };
-  login: {
-    email: string;
-    password: string;
-  };
+  forgotPassword:
+    | {
+        email: string;
+      }
+    | {
+        username: string;
+      };
+  login:
+    | {
+        email: string;
+        password: string;
+      }
+    | {
+        password: string;
+        username: string;
+      };
   registerFirstUser: {
-    email: string;
     password: string;
+    username: string;
+    email?: string;
   };
-  unlock: {
-    email: string;
-    password: string;
-  };
+  unlock:
+    | {
+        email: string;
+      }
+    | {
+        username: string;
+      };
 }
 /**
  * Escribí, guardá como borrador y publicá. El sitio se actualiza solo en alrededor de un minuto.
@@ -150,6 +164,9 @@ export interface Nota {
    * Texto debajo de la foto.
    */
   epigrafe?: string | null;
+  /**
+   * Para meter un video, un posteo de redes, un mapa o una caja destacada usá el botón «+ Insertar» de la barra, o escribí «/» al comienzo de un renglón.
+   */
   cuerpo: {
     root: {
       type: string;
@@ -180,9 +197,12 @@ export interface Nota {
    * Aparece en la cinta roja de arriba.
    */
   ultimoMomento?: boolean | null;
+  /**
+   * Solo se ve dentro del panel.
+   */
   autor?: (number | null) | User;
   /**
-   * Si se completa, reemplaza al autor. Ej.: Redacción La Papa
+   * Dejalo vacío y la nota sale como «Redacción La Papa». Completalo solo si alguien firma la nota (ej.: un columnista invitado).
    */
   firma?: string | null;
   firmaPublica?:
@@ -251,32 +271,6 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
-  sizes?: {
-    miniatura?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    tarjeta?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    grande?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -284,18 +278,19 @@ export interface Media {
  */
 export interface User {
   id: number;
+  /**
+   * Solo se ve dentro del panel. Las notas salen firmadas como «Redacción La Papa».
+   */
   nombre: string;
   /**
    * El periodista guarda borradores; un editor o administrador los publica.
    */
   rol: 'admin' | 'editor' | 'periodista';
-  /**
-   * Se muestra en la firma. Ej.: Política, Deportes, Columnista.
-   */
   cargo?: string | null;
   updatedAt: string;
   createdAt: string;
-  email: string;
+  email?: string | null;
+  username: string;
   resetPasswordToken?: string | null;
   resetPasswordExpiration?: string | null;
   salt?: string | null;
@@ -326,14 +321,17 @@ export interface Publicidade {
    */
   nombre: string;
   anunciante?: string | null;
-  ubicaciones: ('banner' | 'caja' | 'nota')[];
+  /**
+   * El número es el del mapa de la lista de publicidades. Podés elegir más de un lugar.
+   */
+  ubicaciones: ('banner' | 'caja' | 'vertical' | 'feed' | 'nota')[];
   tipo?: ('imagen' | 'codigo') | null;
   /**
-   * Banner: 1456×180 · Caja: 600×500 · En nota: 1456×180
+   * Banner: 1456×180 · Lateral arriba: 600×500 · Lateral vertical: 640×960 · Entre las notas: 600×500 o 600×600 · En nota: 1456×180 (el doble de la medida del espacio, para que se vea nítida)
    */
   imagen?: (number | null) | Media;
   /**
-   * Banner: 640×200 · Caja y en nota: 600×500. Si falta, se usa la de computadora.
+   * Banner: 640×200. En los demás espacios no hace falta. Si falta, se usa la de computadora.
    */
   imagenCelular?: (number | null) | Media;
   /**
@@ -508,40 +506,6 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
-  sizes?:
-    | T
-    | {
-        miniatura?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        tarjeta?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        grande?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -575,6 +539,7 @@ export interface UsersSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   email?: T;
+  username?: T;
   resetPasswordToken?: T;
   resetPasswordExpiration?: T;
   salt?: T;
@@ -646,11 +611,56 @@ export interface Portada {
   createdAt?: string | null;
 }
 /**
+ * Qué aparece en la columna derecha del sitio (portada, secciones y notas) y en qué orden. Arrastrá los bloques desde los puntitos para cambiarlos de lugar.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "columna".
+ */
+export interface Columna {
+  id: number;
+  /**
+   * Si el último bloque es una publicidad, en computadora queda fija mientras se baja la página.
+   */
+  bloques?:
+    | {
+        tipo: 'aviso-caja' | 'aviso-vertical' | 'masLeido' | 'dolar' | 'html';
+        /**
+         * Aparece arriba del bloque. Ej.: Escuchanos en vivo
+         */
+        titulo?: string | null;
+        /**
+         * Pegá el código de Google AdSense, el código «Insertar» de un video de YouTube o cualquier HTML.
+         */
+        codigo?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "portada_select".
  */
 export interface PortadaSelect<T extends boolean = true> {
   temasDelDia?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "columna_select".
+ */
+export interface ColumnaSelect<T extends boolean = true> {
+  bloques?:
+    | T
+    | {
+        tipo?: T;
+        titulo?: T;
+        codigo?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

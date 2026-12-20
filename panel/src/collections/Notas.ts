@@ -1,5 +1,7 @@
 import { APIError, type CollectionConfig } from 'payload'
+import { BlocksFeature, FixedToolbarFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
+import { BLOQUES_INSERTAR, CONVERSORES_INSERTAR } from '../lib/insertos'
 import { slugify } from '../lib/slugify'
 import { avisarAlSitio } from '../lib/avisarAlSitio'
 import { puedePublicar } from './Users'
@@ -21,6 +23,8 @@ export const Notas: CollectionConfig = {
     description: 'Escribí, guardá como borrador y publicá. El sitio se actualiza solo en alrededor de un minuto.',
     // Botón "Vista previa": muestra la nota (aunque sea borrador) con el aspecto del sitio
     preview: (doc) => (doc?.id ? `/vista-previa/${doc.id}` : null),
+    // Al publicar: cartel de confirmación y vuelta a la lista de notas
+    components: { edit: { PublishButton: '/components/PublicarNota#PublicarNota' } },
   },
   defaultSort: '-fechaPublicacion',
   versions: {
@@ -57,14 +61,32 @@ export const Notas: CollectionConfig = {
         { name: 'epigrafe', type: 'text', label: 'Epígrafe', admin: { width: '50%', description: 'Texto debajo de la foto.' } },
       ],
     },
-    { name: 'cuerpo', type: 'richText', required: true, label: 'Texto de la nota' },
+    {
+      name: 'cuerpo',
+      type: 'richText',
+      required: true,
+      label: 'Texto de la nota',
+      admin: { description: 'Para meter un video, un posteo de redes, un mapa o una caja destacada usá el botón «+ Insertar» de la barra, o escribí «/» al comienzo de un renglón.' },
+      editor: lexicalEditor({
+        features: ({ defaultFeatures }) => [
+          // «Relación» (enlazar otro documento del panel) no se usa en notas y confunde
+          ...defaultFeatures.filter((f) => f.key !== 'relationship'),
+          FixedToolbarFeature(),
+          BlocksFeature({ blocks: BLOQUES_INSERTAR }),
+        ],
+      }),
+    },
     {
       name: 'cuerpoHtml',
       type: 'textarea',
       virtual: true,
       admin: { hidden: true },
       hooks: {
-        afterRead: [({ siblingData }) => (siblingData?.cuerpo ? convertLexicalToHTML({ data: siblingData.cuerpo, disableContainer: true }) : '')],
+        afterRead: [({ siblingData }) => (siblingData?.cuerpo ? convertLexicalToHTML({
+                data: siblingData.cuerpo,
+                disableContainer: true,
+                converters: ({ defaultConverters }) => ({ ...defaultConverters, blocks: CONVERSORES_INSERTAR }),
+              }) : '')],
       },
     },
     {
@@ -96,31 +118,20 @@ export const Notas: CollectionConfig = {
       name: 'autor',
       type: 'relationship',
       relationTo: 'users',
-      label: 'Autor',
-      admin: { position: 'sidebar' },
+      label: 'Cargada por',
+      admin: { position: 'sidebar', description: 'Solo se ve dentro del panel.' },
       defaultValue: ({ user }) => user?.id,
     },
-    { name: 'firma', type: 'text', label: 'Firma (opcional)', admin: { position: 'sidebar', description: 'Si se completa, reemplaza al autor. Ej.: Redacción La Papa' } },
+    { name: 'firma', type: 'text', label: 'Firma (opcional)', admin: { position: 'sidebar', description: 'Dejalo vacío y la nota sale como «Redacción La Papa». Completalo solo si alguien firma la nota (ej.: un columnista invitado).' } },
     {
-      // Nombre y cargo públicos del autor (el resto del usuario, como el mail, sigue privado)
+      // Firma que se muestra en el sitio: la escrita a mano o «Redacción La Papa» (nunca el usuario que la cargó)
       name: 'firmaPublica',
       type: 'json',
       virtual: true,
       admin: { hidden: true },
       hooks: {
         afterRead: [
-          async ({ siblingData, req }) => {
-            if (siblingData?.firma) return { nombre: siblingData.firma, cargo: '' }
-            const autor = siblingData?.autor
-            const id = typeof autor === 'object' ? autor?.id : autor
-            if (!id) return { nombre: 'Redacción La Papa', cargo: '' }
-            try {
-              const u = await req.payload.findByID({ collection: 'users', id, depth: 0, overrideAccess: true, req })
-              return { nombre: u?.nombre || 'Redacción La Papa', cargo: u?.cargo || '' }
-            } catch {
-              return { nombre: 'Redacción La Papa', cargo: '' }
-            }
-          },
+          ({ siblingData }) => ({ nombre: siblingData?.firma?.trim() || 'Redacción La Papa', cargo: '' }),
         ],
       },
     },

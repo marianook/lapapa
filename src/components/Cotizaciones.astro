@@ -1,0 +1,36 @@
+---
+/** Bloque de la columna derecha con el dólar del día (se actualiza solo en el navegador). */
+import Icon from './Icon.astro';
+import { dolaresIniciales } from '../lib/live';
+import { pesos, cuando } from '../lib/live-format';
+const filas = dolaresIniciales.filter((d) => ['oficial', 'blue', 'bolsa', 'tarjeta'].includes(d.casa));
+const ultima = filas.map((d) => d.fecha).sort().pop() ?? '';
+---
+{filas.length > 0 && (
+  <section class="cot" aria-labelledby="cot-title">
+    <h2 id="cot-title" class="cot-title"><Icon name="trend" size={18} /> Dólar hoy</h2>
+    <dl>
+      {filas.map((d) => (
+        <div>
+          <dt>{d.nombre}</dt>
+          <dd><strong data-fx={d.casa}>{pesos(d.venta)}</strong></dd>
+        </div>
+      ))}
+    </dl>
+    <p class="cot-foot">Precio de venta · <span data-fx-updated>{ultima ? `Actualizado ${cuando(ultima)}` : ''}</span></p>
+    <a href="/dolar-hoy" class="cot-link">Todas las cotizaciones →</a>
+  </section>
+)}
+
+<style>
+  .cot { padding: 18px 20px; border-radius: var(--radius-l); background: var(--bg-soft); }
+  .cot-title { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; }
+  .cot dl { margin: 0; }
+  .cot dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .cot dl > div:last-child { border-bottom: 0; }
+  .cot-link { display: inline-block; margin-top: 8px; font-size: .82rem; font-weight: 700; color: var(--link); text-decoration: none; }
+  .cot-link:hover { text-decoration: underline; }
+  .cot dt { color: var(--text-soft); font-weight: 600; }
+  .cot dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .cot-foot { margin-top: 8px; font-size: .75rem; color: var(--text-faint); }
+</style>

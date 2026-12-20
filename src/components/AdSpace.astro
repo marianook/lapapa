@@ -7,14 +7,20 @@
  * Cuando se conecte Google AdSense o los avisos propios, el código va en el <slot />.
  */
 interface Props {
-  /** banner: ancho completo · caja: 300×250 · nota: dentro del texto */
-  format?: 'banner' | 'caja' | 'nota';
+  /** banner: ancho completo · caja: lateral 300×250 · vertical: lateral alto · feed: entre las notas · nota: dentro del texto */
+  format?: 'banner' | 'caja' | 'vertical' | 'feed' | 'nota';
   class?: string;
 }
+import { hayAvisos } from '../lib/news';
 const { format = 'banner', class: cls } = Astro.props;
-const sizes = { banner: '320×100 · 728×90', caja: '300×250', nota: '300×250 · 728×90' };
+// Mismo número que en el mapa de publicidades del panel
+const NUM = { banner: 1, caja: 2, vertical: 3, feed: 4, nota: 5 } as const;
+const NOMBRE = { banner: 'Banner de portada', caja: 'Lateral arriba', vertical: 'Lateral vertical', feed: 'Entre las notas', nota: 'Dentro de la nota' } as const;
+// Sin avisos cargados para este lugar, el espacio queda oculto (se ve con ?lugares)
+const oculto = !hayAvisos(format);
+const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320×480 · 300×600', feed: '300×250 · 300×300', nota: '300×250 · 728×90' };
 ---
-<div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format}>
+<div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format} data-num={NUM[format]} data-nombre={NOMBRE[format]} hidden={oculto}>
   <slot>
     <span class="esp-label">Publicidad</span>
     <span class="esp-size">{sizes[format]}</span>
@@ -22,6 +28,7 @@ const sizes = { banner: '320×100 · 728×90', caja: '300×250', nota: '300×250
 </div>
 
 <style>
+  .esp[hidden] { display: none; }
   .esp {
     display: grid; place-content: center; justify-items: center; gap: 4px;
     background: var(--bg-soft); border: 1px dashed var(--gray-300); border-radius: var(--radius);
@@ -31,17 +38,21 @@ const sizes = { banner: '320×100 · 728×90', caja: '300×250', nota: '300×250
   .esp-label { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
   .esp-size { font-size: .68rem; opacity: .75; }
   /* Con aviso cargado: sin borde punteado, la imagen ocupa el espacio */
-  .esp.is-lleno { display: block; min-height: 0; background: none; border: 0; padding: 0; }
+  .esp.is-lleno { display: block; align-content: start; min-height: 0; background: none; border: 0; padding: 0; }
   .esp :global(.esp-aviso) { position: relative; display: block; }
   .esp :global(.esp-aviso img) { display: block; width: 100%; height: auto; border-radius: var(--radius); }
   .esp :global(.esp-marca) {
     position: absolute; top: 6px; right: 6px; padding: 2px 6px; border-radius: 4px;
     background: rgb(0 0 0 / .55); color: #fff; font-size: .6rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   }
-  .esp--caja.is-lleno, .esp--nota.is-lleno { text-align: center; }
+  .esp--caja.is-lleno, .esp--nota.is-lleno, .esp--vertical.is-lleno, .esp--feed.is-lleno { text-align: center; }
+  /* Avisos de columna: no más anchos que su medida original */
+  .esp--vertical, .esp--feed { width: 100%; max-width: 340px; margin-inline: auto; }
   .esp--banner { min-height: 100px; }
   .esp--caja { min-height: 250px; }
   .esp--nota { min-height: 250px; }
+  .esp--vertical { min-height: 480px; }
+  .esp--feed { min-height: 250px; }
   @media (min-width: 768px) {
     .esp--banner { min-height: 110px; }
     .esp--nota { min-height: 120px; }

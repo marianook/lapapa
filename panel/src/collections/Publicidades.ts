@@ -1,12 +1,16 @@
 import type { CollectionConfig } from 'payload'
 import { avisarAlSitio } from '../lib/avisarAlSitio'
 
-/** Espacios del sitio donde puede ir un aviso (los mismos que muestra el sitio). */
-export const UBICACIONES = [
-  { label: 'Banner de portada (ancho completo)', value: 'banner' },
-  { label: 'Caja lateral (300×250)', value: 'caja' },
-  { label: 'Dentro de la nota', value: 'nota' },
-]
+/** Espacios del sitio donde puede ir un aviso (los mismos que muestra el sitio, con el mismo número). */
+export const LUGARES = [
+  { value: 'banner', numero: 1, nombre: 'Banner de portada', donde: 'Ancho completo, debajo del menú. Solo en la portada.', medida: '1320×120' },
+  { value: 'caja', numero: 2, nombre: 'Lateral arriba', donde: 'Columna derecha (portada, secciones y notas). Su lugar en la columna se elige en «Columna derecha».', medida: '300×250' },
+  { value: 'vertical', numero: 3, nombre: 'Lateral vertical', donde: 'Columna derecha, alto. Si es el último bloque de la columna, queda fijo al bajar.', medida: '320×480 o 300×600' },
+  { value: 'feed', numero: 4, nombre: 'Entre las notas', donde: 'Mezclado con las notas: dos en la portada y dos en cada sección.', medida: '300×250 o 300×300' },
+  { value: 'nota', numero: 5, nombre: 'Dentro de la nota', donde: 'Al terminar el texto de cada nota.', medida: '300×250 o 728×90' },
+] as const
+
+export const UBICACIONES = LUGARES.map((l) => ({ label: `${l.numero} · ${l.nombre} (${l.medida})`, value: l.value }))
 
 const puedeGestionar = (rol?: string) => rol === 'admin' || rol === 'editor'
 
@@ -15,7 +19,9 @@ export const Publicidades: CollectionConfig = {
   labels: { singular: 'Publicidad', plural: 'Publicidades' },
   admin: {
     useAsTitle: 'nombre',
-    defaultColumns: ['nombre', 'anunciante', 'ubicaciones', 'activa', 'desde', 'hasta', 'clics'],
+    defaultColumns: ['nombre', 'ubicaciones', 'activa', 'hasta', 'clics'],
+    // Mapa con los lugares numerados y qué aviso hay en cada uno
+    components: { beforeList: ['/components/MapaPublicidad#MapaPublicidad'] },
     group: 'Publicidad',
     description: 'Avisos que aparecen en los espacios del sitio. Se muestran solo entre las fechas elegidas; si hay varios en el mismo lugar, se van alternando.',
   },
@@ -42,6 +48,7 @@ export const Publicidades: CollectionConfig = {
       required: true,
       label: 'Dónde aparece',
       options: UBICACIONES,
+      admin: { description: 'El número es el del mapa de la lista de publicidades. Podés elegir más de un lugar.' },
     },
     {
       name: 'tipo',
@@ -58,8 +65,8 @@ export const Publicidades: CollectionConfig = {
       type: 'row',
       admin: { condition: (_, s) => s?.tipo !== 'codigo' },
       fields: [
-        { name: 'imagen', type: 'upload', relationTo: 'media', label: 'Imagen para computadora', admin: { width: '50%', description: 'Banner: 1456×180 · Caja: 600×500 · En nota: 1456×180' } },
-        { name: 'imagenCelular', type: 'upload', relationTo: 'media', label: 'Imagen para celular (opcional)', admin: { width: '50%', description: 'Banner: 640×200 · Caja y en nota: 600×500. Si falta, se usa la de computadora.' } },
+        { name: 'imagen', type: 'upload', relationTo: 'media', label: 'Imagen para computadora', admin: { width: '50%', description: 'Banner: 1456×180 · Lateral arriba: 600×500 · Lateral vertical: 640×960 · Entre las notas: 600×500 o 600×600 · En nota: 1456×180 (el doble de la medida del espacio, para que se vea nítida)' } },
+        { name: 'imagenCelular', type: 'upload', relationTo: 'media', label: 'Imagen para celular (opcional)', admin: { width: '50%', description: 'Banner: 640×200. En los demás espacios no hace falta. Si falta, se usa la de computadora.' } },
       ],
     },
     {

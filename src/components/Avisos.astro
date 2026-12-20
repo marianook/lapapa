@@ -42,7 +42,8 @@ import { avisos } from '../lib/news';
 
       document.querySelectorAll<HTMLElement>('[data-esp]').forEach((esp) => {
         const a = elegir(esp.dataset.esp!);
-        if (!a) return;
+        // Sin aviso vigente (vencido o todavía no empezó): el espacio no se muestra
+        if (!a) { if (!document.documentElement.hasAttribute('data-lugares')) esp.hidden = true; return; }
         usados.add(a.id);
         esp.classList.add('is-lleno');
         if (a.tipo === 'codigo' && a.codigo) { codigo(esp, a.codigo); return; }

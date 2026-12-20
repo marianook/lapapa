@@ -4,7 +4,7 @@ import AdSpace from '../../components/AdSpace.astro';
 import Media from '../../components/Media.astro';
 import ShareBar from '../../components/ShareBar.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
-import MostRead from '../../components/MostRead.astro';
+import Lateral from '../../components/Lateral.astro';
 import Newsletter from '../../components/Newsletter.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import Icon from '../../components/Icon.astro';
@@ -78,7 +78,7 @@ const jsonLd = {
         <div class="share-top"><ShareBar url={url} title={article.title} /></div>
         <div class="prose" data-prose>
           {article.body.map((p) =>
-            /^<(p|h[23]|blockquote|ul|ol|div|img)\b/.test(p) ? <Fragment set:html={p} /> : <p set:html={p} />
+            /^\s*</.test(p) ? <Fragment set:html={p} /> : <p set:html={p} />
           )}
         </div>
 
@@ -109,10 +109,7 @@ const jsonLd = {
       </div>
 
       <aside class="note-side">
-        <div class="sticky">
-          <MostRead />
-          <AdSpace format="caja" class="sp-side" />
-        </div>
+        <Lateral />
       </aside>
     </div>
   </article>
@@ -187,6 +184,19 @@ const jsonLd = {
     margin: 1.5em 0; padding: 2px 0 2px 18px; border-left: 4px solid var(--accent);
     font-size: 1.2em; line-height: 1.45; font-weight: 700; font-style: italic; color: var(--text);
   }
+  /* Contenido insertado desde el panel (videos, redes, mapas, cajas) */
+  .prose :global(.insert) { margin: 1.75em 0; }
+  .prose :global(.insert iframe) { display: block; width: 100%; border: 0; border-radius: 10px; background: var(--bg-muted); }
+  .prose :global(.insert--video iframe), .prose :global(.insert--mapa iframe) { aspect-ratio: 16 / 9; height: auto; }
+  .prose :global(.insert--mapa iframe) { aspect-ratio: 4 / 3; }
+  .prose :global(.insert--facebook:not(.insert--video) iframe) { height: 560px; max-width: 500px; margin-inline: auto; }
+  .prose :global(.insert--social) { display: flex; justify-content: center; }
+  .prose :global(.insert--social blockquote) { border: 1px solid var(--border); border-radius: 10px; padding: 1em; font-weight: 400; font-style: normal; max-width: 550px; width: 100%; margin: 0; }
+  .prose :global(.insert figcaption) { font-size: .82em; color: var(--text-soft); margin-top: .5em; }
+  .prose :global(.insert--destacado) { background: var(--bg-soft); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; padding: 1em 1.25em; }
+  .prose :global(.insert--destacado h3) { margin: 0 0 .4em; font-size: 1.05em; }
+  .prose :global(.insert--destacado p:last-child) { margin-bottom: 0; }
+  .prose :global(hr) { border: 0; border-top: 2px solid var(--border); margin: 2em auto; width: 40%; }
   .prose :global(h3) { font-size: 1.15em; font-weight: 800; margin: 1.3em 0 .5em; }
   .prose :global(ul), .prose :global(ol) { padding-left: 1.3em; margin: 0 0 1.25em; }
   .prose :global(li) { margin-bottom: .4em; }
@@ -201,7 +211,6 @@ const jsonLd = {
   :global([data-fs='2']) .prose { --fs: 1.35rem; }
 
   :global(.sp-inline) { margin: 8px 0 28px; }
-  :global(.sp-side) { margin-top: 24px; }
 
   .tags { display: flex; flex-direction: column; gap: 10px; }
   .tags-label { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
