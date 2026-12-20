@@ -98,3 +98,151 @@ html[data-theme='dark'] .lp-contador--largo { color: #f0b44c; }
     &:hover { color: var(--lp-rojo); border-color: var(--lp-rojo); }
   }
 }
+
+// ---------- Mapa de publicidades ----------
+.lp-mapa { margin: 8px 0 8px; padding-inline: var(--gutter-h); }
+.lp-mapa__acciones { display: grid; gap: 12px; margin-bottom: 28px; }
+@media (min-width: 720px) { .lp-mapa__acciones { grid-template-columns: 1fr 1fr; } }
+.lp-mapa__btn {
+  display: grid; gap: 4px; padding: 16px 18px; border-radius: 10px; text-decoration: none;
+  border: 1px solid var(--theme-elevation-150); background: var(--theme-elevation-0); color: var(--theme-text);
+  strong { font-size: 15px; } span { font-size: 13px; color: var(--theme-elevation-500); }
+  &:hover { border-color: var(--lp-rojo); }
+}
+.lp-mapa__btn--rojo { background: var(--lp-rojo); border-color: var(--lp-rojo); color: #fff; span { color: rgb(255 255 255 / .85); } &:hover { background: var(--lp-rojo-hover); } }
+.lp-mapa__titulo { margin: 0 0 4px; font-size: 20px; }
+.lp-mapa__ayuda { margin: 0 0 16px; color: var(--theme-elevation-500); font-size: 13.5px; }
+
+.lp-mapa__paginas { display: grid; gap: 16px; margin-bottom: 28px; }
+@media (min-width: 960px) { .lp-mapa__paginas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lp-mapa__pagina {
+  margin: 0; padding: 12px; border: 1px solid var(--theme-elevation-150); border-radius: 10px; background: var(--theme-elevation-50);
+  display: grid; gap: 8px; align-content: start;
+  figcaption { font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--theme-elevation-600); }
+}
+.lp-mapa__barra { height: 14px; border-radius: 4px; background: var(--theme-elevation-200); }
+.lp-mapa__destacada { height: 56px; border-radius: 6px; background: var(--theme-elevation-150); }
+.lp-mapa__cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 34%; gap: 8px; align-items: start; }
+.lp-mapa__grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lp-mapa__filas, .lp-mapa__texto, .lp-mapa__lateral { display: grid; gap: 6px; }
+.lp-mapa__nota { display: block; height: 44px; border-radius: 4px; background: var(--theme-elevation-150); }
+.lp-mapa__filas .lp-mapa__nota { height: 26px; }
+.lp-mapa__foto { display: block; height: 60px; border-radius: 4px; background: var(--theme-elevation-150); }
+.lp-mapa__linea { display: block; height: 7px; border-radius: 3px; background: var(--theme-elevation-150); }
+.lp-mapa__linea--corta { width: 60%; }
+.lp-mapa__leido { display: grid; place-items: center; height: 52px; border-radius: 4px; background: var(--theme-elevation-100); font-size: 10px; font-style: normal; color: var(--theme-elevation-500); text-align: center; }
+
+.lp-mapa__lugar {
+  display: grid; place-items: center; align-content: center; gap: 2px; min-height: 44px; padding: 4px; border-radius: 6px;
+  background: var(--lp-rojo); color: #fff; text-decoration: none; text-align: center;
+  b { font-size: 18px; line-height: 1; } span { font-size: 10px; font-weight: 600; }
+  &:hover { background: var(--lp-rojo-hover); }
+  &.is-vacio { background: transparent; color: var(--lp-rojo); border: 2px dashed var(--lp-rojo); }
+}
+.lp-mapa__lugar--ancho { min-height: 34px; grid-auto-flow: column; gap: 8px; }
+.lp-mapa__lugar--alto { min-height: 96px; }
+
+.lp-mapa__detalle { display: grid; gap: 12px; margin-bottom: 32px; }
+.lp-mapa__item {
+  padding: 14px 16px; border: 1px solid var(--theme-elevation-150); border-radius: 10px; scroll-margin-top: 80px;
+  &:target { border-color: var(--lp-rojo); box-shadow: 0 0 0 3px var(--lp-rojo-suave); }
+  header { display: flex; gap: 12px; align-items: flex-start; }
+  header > div { flex: 1; }
+  header > a { font-size: 13px; font-weight: 700; color: var(--lp-rojo); white-space: nowrap; }
+  h3 { margin: 0; font-size: 16px; small { font-weight: 500; color: var(--theme-elevation-500); font-size: 13px; margin-left: 4px; } }
+  header p { margin: 2px 0 0; font-size: 13px; color: var(--theme-elevation-500); }
+  ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+  @media (min-width: 720px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  li a { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 8px; text-decoration: none; color: var(--theme-text); background: var(--theme-elevation-50); }
+  li a:hover { background: var(--theme-elevation-100); }
+}
+.lp-mapa__num { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--lp-rojo); color: #fff; font-size: 16px; }
+.lp-mapa__mini {
+  display: grid; place-items: center; flex: none; width: 72px; height: 52px; border-radius: 6px; overflow: hidden; background: var(--theme-elevation-150);
+  img { width: 100%; height: 100%; object-fit: contain; } code { font-size: 12px; }
+}
+.lp-mapa__info { display: grid; gap: 2px; min-width: 0; strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.lp-mapa__estado { font-size: 12px; color: var(--theme-elevation-500); }
+.lp-mapa__estado.is-activo { color: #1a7f45; }
+.lp-mapa__estado.is-programado { color: #b26a00; }
+html[data-theme='dark'] .lp-mapa__estado.is-activo { color: #5fd08f; }
+html[data-theme='dark'] .lp-mapa__estado.is-programado { color: #f0b44c; }
+.lp-mapa__vacio { margin: 10px 0 0; font-size: 13px; color: var(--theme-elevation-500); }
+
+// ---------- Columna derecha (vista previa) ----------
+.lp-col { margin-bottom: 24px; padding: 14px; border: 1px solid var(--theme-elevation-150); border-radius: 10px; background: var(--theme-elevation-50); }
+.lp-col__titulo { margin: 0 0 10px; font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--theme-elevation-600); }
+.lp-col ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lp-col__bloque {
+  display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 8px 10px; border-radius: 8px;
+  background: var(--theme-elevation-0); border: 1px solid var(--theme-elevation-150); font-size: 13.5px; font-weight: 600;
+  small { display: block; font-weight: 500; font-size: 11.5px; color: var(--theme-elevation-500); }
+  &.is-aviso { border: 2px dashed var(--lp-rojo); background: var(--lp-rojo-suave); }
+  &.is-alto { min-height: 96px; }
+}
+.lp-col__n { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--theme-elevation-200); font-size: 11px; font-weight: 800; }
+.lp-col__icono { flex: none; width: 26px; text-align: center; font-size: 15px; }
+.lp-col__vacio, .lp-col__nota { margin: 10px 0 0; font-size: 12.5px; color: var(--theme-elevation-500); }
+
+// ---------- Inicio: últimas noticias como tarjetas ----------
+.lp-tarjetas { margin: 8px 0 24px; }
+.lp-tarjetas__head {
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  h2 { margin: 0; font-size: 20px; }
+  nav { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--theme-elevation-200); border-radius: 8px; overflow: hidden; }
+  nav a { padding: 7px 12px; font-size: 13px; font-weight: 600; text-decoration: none; color: var(--theme-text); border-inline-start: 1px solid var(--theme-elevation-200); }
+  nav a:first-child { border-inline-start: 0; }
+  nav a:hover { background: var(--theme-elevation-50); }
+  nav a.is-activo { background: var(--lp-rojo); color: #fff; }
+}
+.lp-tarjetas > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+@media (min-width: 1100px) { .lp-tarjetas > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lp-tarjeta {
+  display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; padding: 12px; border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px; background: var(--theme-elevation-0);
+}
+@media (max-width: 560px) { .lp-tarjeta { grid-template-columns: 96px minmax(0, 1fr); } }
+.lp-tarjeta__foto {
+  display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: var(--theme-elevation-100);
+  color: var(--theme-elevation-500); font-size: 12px; text-decoration: none;
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+.lp-tarjeta__cuerpo { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.lp-tarjeta__barra { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.lp-tarjeta__seccion { padding: 2px 8px; border-radius: 4px; background: var(--lp-rojo); color: #fff; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.lp-tarjeta__hora { color: var(--theme-elevation-500); font-weight: 600; }
+.lp-tarjeta h3 { margin: 0; font-size: 16px; line-height: 1.3; a { color: var(--theme-text); text-decoration: none; } a:hover { color: var(--lp-rojo); } }
+.lp-tarjeta__meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0; font-size: 12.5px; color: var(--theme-elevation-500); }
+.lp-tarjeta__estado { padding: 1px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+.lp-tarjeta__estado.is-publicada { background: rgb(26 127 69 / .12); color: #1a7f45; }
+.lp-tarjeta__estado.is-borrador { background: var(--theme-elevation-100); color: var(--theme-elevation-700); }
+.lp-tarjeta__estado.is-revision { background: rgb(178 106 0 / .14); color: #b26a00; }
+html[data-theme='dark'] .lp-tarjeta__estado.is-publicada { color: #5fd08f; }
+html[data-theme='dark'] .lp-tarjeta__estado.is-revision { color: #f0b44c; }
+.lp-tarjeta__marca { font-weight: 700; color: var(--theme-elevation-700); }
+.lp-tarjeta__marca.is-urgente { color: var(--lp-rojo); }
+.lp-tarjeta__acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.lp-tarjeta__btn {
+  padding: 5px 12px; border-radius: 6px; font-size: 13px; font-weight: 700; text-decoration: none;
+  border: 1px solid var(--theme-elevation-200); color: var(--theme-text);
+  &:hover { border-color: var(--lp-rojo); color: var(--lp-rojo); }
+  &.is-principal { background: var(--lp-rojo); border-color: var(--lp-rojo); color: #fff; }
+  &.is-principal:hover { background: var(--lp-rojo-hover); color: #fff; }
+}
+.lp-tarjetas__todas { display: inline-block; margin-top: 12px; font-weight: 700; color: var(--lp-rojo); }
+
+/* Editor de notas: el menú de bloques se muestra como "+ Insertar", resaltado y primero */
+.fixed-toolbar .fixed-toolbar__group-blocks { order: -1; }
+.fixed-toolbar .toolbar-popup__dropdown-blocks {
+  gap: 6px;
+  padding-inline: 10px 8px;
+  background: #fdeceb;
+  color: #c12026;
+  font-weight: 600;
+  border-radius: 6px;
+
+  > svg { display: none; }
+  &::before { content: '+ Insertar'; font-size: 13px; white-space: nowrap; }
+  &:hover, &.active { background: #f9d6d4; }
+}
+.toolbar-popup__dropdown-items { min-width: 260px; }

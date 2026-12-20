@@ -14,6 +14,7 @@ import { Notas } from './collections/Notas'
 import { Secciones } from './collections/Secciones'
 import { Publicidades } from './collections/Publicidades'
 import { Portada } from './globals/Portada'
+import { Columna } from './globals/Columna'
 import { seccionesIniciales } from './seed'
 
 const filename = fileURLToPath(import.meta.url)
@@ -76,7 +77,7 @@ export default buildConfig({
   },
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
   collections: [Notas, Secciones, Media, Publicidades, Users],
-  globals: [Portada],
+  globals: [Portada, Columna],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },

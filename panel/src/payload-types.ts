@@ -95,9 +95,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     portada: Portada;
+    columna: Columna;
   };
   globalsSelect: {
     portada: PortadaSelect<false> | PortadaSelect<true>;
+    columna: ColumnaSelect<false> | ColumnaSelect<true>;
   };
   locale: null;
   widgets: {
@@ -162,6 +164,9 @@ export interface Nota {
    * Texto debajo de la foto.
    */
   epigrafe?: string | null;
+  /**
+   * Para meter un video, un posteo de redes, un mapa o una caja destacada usá el botón «+ Insertar» de la barra, o escribí «/» al comienzo de un renglón.
+   */
   cuerpo: {
     root: {
       type: string;
@@ -316,6 +321,9 @@ export interface Publicidade {
    */
   nombre: string;
   anunciante?: string | null;
+  /**
+   * El número es el del mapa de la lista de publicidades. Podés elegir más de un lugar.
+   */
   ubicaciones: ('banner' | 'caja' | 'vertical' | 'feed' | 'nota')[];
   tipo?: ('imagen' | 'codigo') | null;
   /**
@@ -603,11 +611,56 @@ export interface Portada {
   createdAt?: string | null;
 }
 /**
+ * Qué aparece en la columna derecha del sitio (portada, secciones y notas) y en qué orden. Arrastrá los bloques desde los puntitos para cambiarlos de lugar.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "columna".
+ */
+export interface Columna {
+  id: number;
+  /**
+   * Si el último bloque es una publicidad, en computadora queda fija mientras se baja la página.
+   */
+  bloques?:
+    | {
+        tipo: 'aviso-caja' | 'aviso-vertical' | 'masLeido' | 'dolar' | 'html';
+        /**
+         * Aparece arriba del bloque. Ej.: Escuchanos en vivo
+         */
+        titulo?: string | null;
+        /**
+         * Pegá el código de Google AdSense, el código «Insertar» de un video de YouTube o cualquier HTML.
+         */
+        codigo?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "portada_select".
  */
 export interface PortadaSelect<T extends boolean = true> {
   temasDelDia?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "columna_select".
+ */
+export interface ColumnaSelect<T extends boolean = true> {
+  bloques?:
+    | T
+    | {
+        tipo?: T;
+        titulo?: T;
+        codigo?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

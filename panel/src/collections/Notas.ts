@@ -1,5 +1,7 @@
 import { APIError, type CollectionConfig } from 'payload'
+import { BlocksFeature, FixedToolbarFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
+import { BLOQUES_INSERTAR, CONVERSORES_INSERTAR } from '../lib/insertos'
 import { slugify } from '../lib/slugify'
 import { avisarAlSitio } from '../lib/avisarAlSitio'
 import { puedePublicar } from './Users'
@@ -59,14 +61,32 @@ export const Notas: CollectionConfig = {
         { name: 'epigrafe', type: 'text', label: 'Epígrafe', admin: { width: '50%', description: 'Texto debajo de la foto.' } },
       ],
     },
-    { name: 'cuerpo', type: 'richText', required: true, label: 'Texto de la nota' },
+    {
+      name: 'cuerpo',
+      type: 'richText',
+      required: true,
+      label: 'Texto de la nota',
+      admin: { description: 'Para meter un video, un posteo de redes, un mapa o una caja destacada usá el botón «+ Insertar» de la barra, o escribí «/» al comienzo de un renglón.' },
+      editor: lexicalEditor({
+        features: ({ defaultFeatures }) => [
+          // «Relación» (enlazar otro documento del panel) no se usa en notas y confunde
+          ...defaultFeatures.filter((f) => f.key !== 'relationship'),
+          FixedToolbarFeature(),
+          BlocksFeature({ blocks: BLOQUES_INSERTAR }),
+        ],
+      }),
+    },
     {
       name: 'cuerpoHtml',
       type: 'textarea',
       virtual: true,
       admin: { hidden: true },
       hooks: {
-        afterRead: [({ siblingData }) => (siblingData?.cuerpo ? convertLexicalToHTML({ data: siblingData.cuerpo, disableContainer: true }) : '')],
+        afterRead: [({ siblingData }) => (siblingData?.cuerpo ? convertLexicalToHTML({
+                data: siblingData.cuerpo,
+                disableContainer: true,
+                converters: ({ defaultConverters }) => ({ ...defaultConverters, blocks: CONVERSORES_INSERTAR }),
+              }) : '')],
       },
     },
     {
