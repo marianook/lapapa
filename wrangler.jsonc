@@ -16,7 +16,7 @@
     "html_handling": "drop-trailing-slash"
   },
   "d1_databases": [
-    { "binding": "ARCHIVO", "database_name": "lapapa-archivo", "database_id": "PENDIENTE" }
+    { "binding": "ARCHIVO", "database_name": "lapapa-archivo", "database_id": "c1115615-6566-4643-857d-d01cb7f51b11" }
   ],
   "r2_buckets": [
     { "binding": "FOTOS", "bucket_name": "lapapa-archivo" }
