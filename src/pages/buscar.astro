@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import { getAllArticles, getCategory } from '../lib/news';
+import { ARTICULO_MODELO } from '../lib/modelo';
 
 const all = getAllArticles();
 ---
@@ -22,6 +23,11 @@ const all = getAllArticles();
         </div>
       ))}
     </div>
+    <!-- Resultados del archivo (todas las notas, desde 2023): los trae /api/buscar -->
+    <div class="results" data-archivo></div>
+    <template data-modelo><div class="result"><ArticleCard article={ARTICULO_MODELO} variant="horizontal" showExcerpt /></div></template>
+    <p class="buscando" data-buscando hidden>Buscando en todas las notas…</p>
+    <button type="button" class="mas-btn" data-mas hidden>Ver más resultados</button>
     <p class="none" data-none hidden>No encontramos notas para esa búsqueda. Probá con otras palabras.</p>
   </section>
 </Base>
@@ -36,36 +42,107 @@ const all = getAllArticles();
   .result { padding-block: 20px; border-bottom: 1px solid var(--border); }
   .result[hidden] { display: none; }
   @media (min-width: 600px) { .result :global(.card--horizontal .card-media) { flex-basis: 30%; } }
-  .none { padding-block: 32px; color: var(--text-soft); }
+  .none, .buscando { padding-block: 32px; color: var(--text-soft); }
+  .buscando[hidden], .none[hidden], .mas-btn[hidden] { display: none; }
+  .mas-btn {
+    display: block; margin: 28px auto 0; min-width: 220px; height: 48px; padding: 0 32px; border: 1px solid var(--border); border-radius: 4px;
+    background: var(--bg-soft); color: var(--text); font: inherit; font-size: .9rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+  }
+  .mas-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .mas-btn:disabled { opacity: .6; cursor: progress; }
 </style>
 
 <script>
-  // Búsqueda en el navegador. Con el CMS conectado, reemplazar por su API de búsqueda.
+  import { completarTarjeta, type NotaResumen } from '../lib/modelo';
+
+  // 1) Al instante: las notas recientes que ya trae la página (incluidas las del panel).
+  // 2) Además: el archivo completo de notas, que busca el servidor (/api/buscar).
   const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const form = document.querySelector<HTMLFormElement>('[data-search-form]')!;
   const input = form.querySelector('input')!;
   const items = [...document.querySelectorAll<HTMLElement>('[data-results] .result')];
   const count = document.querySelector<HTMLElement>('[data-count]')!;
   const none = document.querySelector<HTMLElement>('[data-none]')!;
-  items.forEach((el) => (el.dataset.text = norm(el.dataset.text ?? '')));
+  const archivo = document.querySelector<HTMLElement>('[data-archivo]')!;
+  const modelo = document.querySelector<HTMLTemplateElement>('[data-modelo]')!.innerHTML;
+  const buscando = document.querySelector<HTMLElement>('[data-buscando]')!;
+  const masBtn = document.querySelector<HTMLButtonElement>('[data-mas]')!;
+  const idDe = (el: Element) => el.querySelector<HTMLAnchorElement>('a[href^="/nota/"]')?.pathname.split('/')[2] ?? '';
+  items.forEach((el) => {
+    el.dataset.text = norm(el.dataset.text ?? '');
+    el.dataset.id = idDe(el);
+  });
 
-  function run() {
-    const terms = norm(input.value).split(/\s+/).filter(Boolean);
-    let n = 0;
+  let locales = 0, delArchivo = 0, desde = 0, pedido = 0, hayMas = false;
+  const consulta = () => input.value.trim();
+
+  function contar() {
+    const q = consulta();
+    const n = locales + delArchivo;
+    count.textContent = q ? `${n}${hayMas ? '+' : ''} resultado${n === 1 ? '' : 's'} para “${q}”` : `${n} notas recientes`;
+    none.hidden = n > 0 || !buscando.hidden || !q;
+  }
+
+  function filtrarLocales() {
+    const terms = norm(consulta()).split(/\s+/).filter(Boolean);
+    locales = 0;
     items.forEach((el) => {
       const ok = terms.every((t) => el.dataset.text!.includes(t));
       el.hidden = !ok;
-      if (ok) n++;
+      if (ok) locales++;
     });
-    count.textContent = terms.length ? `${n} resultado${n === 1 ? '' : 's'} para “${input.value.trim()}”` : `${n} notas`;
-    none.hidden = n > 0;
   }
+
+  async function buscarArchivo(seguir = false) {
+    const q = consulta();
+    const yo = ++pedido;
+    if (!seguir) { archivo.innerHTML = ''; delArchivo = 0; desde = 0; hayMas = false; }
+    masBtn.hidden = true;
+    if (q.length < 2) { buscando.hidden = true; contar(); return; }
+    buscando.hidden = false;
+    contar();
+    try {
+      const r = await fetch(`/api/buscar?q=${encodeURIComponent(q)}&desde=${desde}`);
+      if (yo !== pedido) return; // ya se escribió otra cosa
+      if (!r.ok) throw new Error();
+      const data = (await r.json()) as { resultados: NotaResumen[]; hayMas: boolean };
+      const visibles = new Set(items.filter((el) => !el.hidden).map((el) => el.dataset.id));
+      const nuevas = data.resultados.filter((n) => !visibles.has(String(n.id)));
+      archivo.insertAdjacentHTML('beforeend', nuevas.map((n) => completarTarjeta(modelo, n)).join(''));
+      // Mismos atributos de estilo que los resultados que arma la página
+      const cid = items[0]?.getAttributeNames().filter((a) => a.startsWith('data-astro-cid')) ?? [];
+      archivo.querySelectorAll('.result').forEach((el) => cid.forEach((a) => el.setAttribute(a, '')));
+      delArchivo += nuevas.length;
+      desde += data.resultados.length;
+      hayMas = data.hayMas;
+    } catch {
+      // Sin el archivo (por ejemplo, en la vista previa) quedan los resultados recientes
+    }
+    if (yo !== pedido) return;
+    buscando.hidden = true;
+    masBtn.hidden = !hayMas;
+    contar();
+  }
+
+  let espera: ReturnType<typeof setTimeout>;
+  function run() {
+    filtrarLocales();
+    contar();
+    clearTimeout(espera);
+    espera = setTimeout(() => buscarArchivo(), 300);
+  }
+
   input.value = new URLSearchParams(location.search).get('q') ?? '';
   input.addEventListener('input', () => {
     run();
     const u = new URL(location.href);
     input.value ? u.searchParams.set('q', input.value) : u.searchParams.delete('q');
     history.replaceState(null, '', u);
+  });
+  masBtn.addEventListener('click', async () => {
+    masBtn.disabled = true;
+    await buscarArchivo(true);
+    masBtn.disabled = false;
   });
   form.addEventListener('submit', (e) => e.preventDefault());
   run();

@@ -1,13 +1,25 @@
-// Sitio de La Papa en Cloudflare Workers, como archivos estáticos.
-// Las visitas a archivos estáticos son gratis e ilimitadas. El sitio se vuelve
-// a armar (Workers Builds) con cada cambio en main y con el Deploy Hook del panel.
+// Sitio de La Papa en Cloudflare Workers.
+// - Las páginas que arma Astro (carpeta dist) se sirven como archivos estáticos:
+//   esas visitas son gratis e ilimitadas y no pasan por el worker.
+// - El worker (worker/index.ts) atiende solo lo demás: las notas viejas del
+//   archivo (D1), sus fotos (R2), el buscador y las direcciones viejas.
+// El sitio se vuelve a armar (Workers Builds) con cada cambio en main y con el
+// Deploy Hook del panel.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lapapa-noticias",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page",
+    "binding": "ASSETS",
     "html_handling": "drop-trailing-slash"
-  }
+  },
+  "d1_databases": [
+    { "binding": "ARCHIVO", "database_name": "lapapa-archivo", "database_id": "PENDIENTE" }
+  ],
+  "r2_buckets": [
+    { "binding": "FOTOS", "bucket_name": "lapapa-archivo" }
+  ],
+  "observability": { "enabled": true }
 }

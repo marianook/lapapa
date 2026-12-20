@@ -1,0 +1,50 @@
+# Archivo de notas: copia las notas de lapapa.com.ar a Cloudflare (base D1 y
+# fotos en R2) para que el sitio nuevo las muestre y el buscador las encuentre.
+# Corre cada hora, ~50 minutos por vez, y sigue desde donde quedó. Cuando
+# termina la copia completa, cada corrida solo suma las notas nuevas.
+# Importación autorizada por el cliente.
+#
+# Necesita dos «secrets» del repositorio (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   token con permiso de edición de D1 y de R2
+#   CLOUDFLARE_ACCOUNT_ID  ID de la cuenta de Cloudflare
+name: Archivo de notas
+
+on:
+  schedule:
+    - cron: '23 * * * *' # cada hora
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: Minutos de copia en esta corrida
+        default: '50'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archivo-notas
+  cancel-in-progress: false
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Copiar notas al archivo
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: node scripts/archivo.mjs --minutos ${{ inputs.minutos || '50' }}
+
+      - name: Falta configurar
+        if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: echo "Todavía no están cargados los secrets CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID."

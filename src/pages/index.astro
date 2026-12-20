@@ -10,6 +10,7 @@ import OpinionCard from '../components/OpinionCard.astro';
 import { formatTime } from '../lib/format';
 import { getAllArticles, getFeatured, getLatest, getByCategory, getOpinion, getSectionsWithArticles, hayAvisos } from '../lib/news';
 import { site } from '../lib/site';
+import { ARTICULO_MODELO } from '../lib/modelo';
 
 const featured = getFeatured();
 const [hero, ...secondary] = featured;
@@ -148,7 +149,8 @@ const jsonLd = {
   )}
 
   {grupos.length > 0 && (
-    <section class="container section mas" aria-label="Noticias anteriores" data-mas>
+    <section class="container section mas" aria-label="Noticias anteriores" data-mas data-antes={new Date(anteriores.at(-1)!.date).toISOString()}>
+      <template data-mas-modelo><ArticleCard article={ARTICULO_MODELO} variant="horizontal" mobileRow /></template>
       <div class="mas-lista">
         {grupos.map((g) => (
           <div class="mas-grupo" hidden>
@@ -165,15 +167,56 @@ const jsonLd = {
 </Base>
 
 <script>
-  // «Ver más»: muestra 10 notas anteriores por vez
+  import { completarTarjeta, type NotaResumen } from '../lib/modelo';
+
+  // «Ver más»: muestra 10 notas anteriores por vez. Primero las que ya trae la
+  // página; después sigue con el archivo de notas viejas (/api/anteriores).
   const mas = document.querySelector<HTMLElement>('[data-mas]');
   const btn = mas?.querySelector<HTMLButtonElement>('[data-mas-btn]');
-  btn?.addEventListener('click', () => {
+  const lista = mas?.querySelector<HTMLElement>('.mas-lista');
+  const modelo = mas?.querySelector<HTMLTemplateElement>('[data-mas-modelo]')?.innerHTML ?? '';
+  const aviso = mas?.querySelector<HTMLElement>('[data-mas-aviso]');
+  const vistas = new Set([...document.querySelectorAll<HTMLAnchorElement>('main a[href^="/nota/"]')].map((a) => a.pathname.split('/')[2]));
+  let antes = mas?.dataset.antes ?? '';
+
+  async function delArchivo(): Promise<number> {
+    try {
+      const r = await fetch(`/api/anteriores?antes=${encodeURIComponent(antes)}&cuantas=12`);
+      if (!r.ok) return 0;
+      const { resultados } = (await r.json()) as { resultados: NotaResumen[] };
+      if (resultados.length) antes = resultados.at(-1)!.fecha;
+      const nuevas = resultados.filter((n) => !vistas.has(String(n.id))).slice(0, 10);
+      if (!nuevas.length) return resultados.length ? delArchivo() : 0;
+      nuevas.forEach((n) => vistas.add(String(n.id)));
+      const grupo = document.createElement('div');
+      grupo.className = 'mas-grupo';
+      grupo.innerHTML = nuevas.map((n) => completarTarjeta(modelo, n)).join('');
+      // Las tarjetas copiadas del modelo necesitan los mismos atributos de estilo que el grupo
+      for (const a of lista!.querySelector('.mas-grupo')?.getAttributeNames() ?? []) {
+        if (a.startsWith('data-astro-cid')) grupo.setAttribute(a, '');
+      }
+      lista!.append(grupo);
+      return nuevas.length;
+    } catch {
+      return 0;
+    }
+  }
+
+  btn?.addEventListener('click', async () => {
     const grupo = mas!.querySelector<HTMLElement>('.mas-grupo[hidden]');
-    if (grupo) grupo.hidden = false;
-    const quedan = mas!.querySelectorAll('.mas-grupo[hidden]').length;
-    mas!.querySelector('[data-mas-aviso]')!.textContent = `Se cargaron ${grupo?.children.length ?? 0} noticias más.`;
-    if (!quedan) btn.hidden = true;
+    let n = 0;
+    if (grupo) {
+      grupo.hidden = false;
+      n = grupo.children.length;
+    } else {
+      btn.disabled = true;
+      btn.textContent = 'Cargando…';
+      n = await delArchivo();
+      btn.disabled = false;
+      btn.textContent = 'Ver más';
+      if (!n) btn.hidden = true;
+    }
+    if (aviso) aviso.textContent = n ? `Se cargaron ${n} noticias más.` : 'No hay más noticias.';
   });
 </script>
 
@@ -215,6 +258,7 @@ const jsonLd = {
   }
   .mas-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
   .mas-btn[hidden] { display: none; }
+  .mas-btn:disabled { opacity: .6; cursor: progress; }
 
   .stack, .politica, .cols-2, .cols-3, .cols-4 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .stack > :global(* + *), .cols-3 > :global(* + *), .cols-4 > :global(* + *) { padding-top: 18px; border-top: 1px solid var(--border); }

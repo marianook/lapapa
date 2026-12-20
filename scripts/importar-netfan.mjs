@@ -13,17 +13,18 @@
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
-const BASE = 'https://lapapa.com.ar';
+export const BASE = 'https://lapapa.com.ar';
 const OUT = new URL('../src/data/netfan.json', import.meta.url);
 const args = process.argv.slice(2);
 const MAX = Number(args[args.indexOf('--max') + 1]) || 100;
 const PAUSE_MS = 1000;
-const UA = 'LaPapa-Importador/1.0 (rediseño autorizado del sitio)';
+export const UA = 'LaPapa-Importador/1.0 (rediseño autorizado del sitio)';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function get(url) {
+export async function get(url) {
   for (let intento = 1; intento <= 3; intento++) {
     try {
       const res = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'follow' });
@@ -52,7 +53,7 @@ const fixMojibake = (s) => {
     return r.includes('\uFFFD') ? m : r;
   }).normalize('NFC');
 };
-const strip = (s) => decode(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+export const strip = (s) => decode(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Devuelve el contenido interno del primer <div> cuya clase contiene `cls`. */
@@ -143,7 +144,7 @@ const slugify = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().
 
 // ---------- parseo de una nota ----------
 
-function parseNota(id, html) {
+export function parseNota(id, html) {
   const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/i.exec(html);
   if (!ld) return null;
   let g;
@@ -223,7 +224,10 @@ async function main() {
   console.log(`Listo: ${nuevas} nuevas, ${faltantes} números sin nota publicada, ${notas.length} en total.`);
 }
 
-main().catch((e) => {
-  console.error('Error en la importación:', e.message);
-  process.exit(1);
-});
+// Se ejecuta solo cuando se llama directo (scripts/archivo.mjs usa parseNota)
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main().catch((e) => {
+    console.error('Error en la importación:', e.message);
+    process.exit(1);
+  });
+}

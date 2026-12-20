@@ -1,5 +1,6 @@
 # Trae las notas nuevas publicadas en lapapa.com.ar (Netfan) y las guarda en
-# src/data/netfan.json. Si hay cambios, los sube a main y Vercel publica solo.
+# src/data/netfan.json. Si hay cambios, los sube a main y Cloudflare vuelve a
+# armar el sitio solo.
 # Importación autorizada por el cliente.
 name: Importar notas
 

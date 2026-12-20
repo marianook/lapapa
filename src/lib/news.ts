@@ -10,6 +10,7 @@
 import * as demo from '../data/demo';
 import type { Article, Author, Category } from './types';
 import { slugify } from './format';
+import { MENU, normalizar, nombreDeSeccion, seccionDeNota } from './secciones.mjs';
 
 interface NetfanNota {
   id: number; slug: string; url: string; title: string; excerpt: string;
@@ -133,41 +134,10 @@ const importadas = Object.values(
 /** true cuando el sitio muestra notas reales del diario. */
 export const usingRealContent = importadas.length > 0 || usingPanel;
 
-/**
- * Menú del sitio: fijo, en este orden. Las notas de otras secciones conservan
- * su página (/seccion/...) pero no aparecen en el menú.
- */
-const MENU: Category[] = [
-  { slug: 'locales', name: 'Locales', description: 'Lo que pasa en San Miguel de Tucumán y en toda la provincia.' },
-  { slug: 'politica', name: 'Política', description: 'Gobierno, Legislatura, municipios y elecciones.' },
-  { slug: 'nacionales', name: 'Nacionales', description: 'Las noticias del país que importan en Tucumán.' },
-  { slug: 'internacional', name: 'Internacional', description: 'Lo que pasa en el mundo, contado desde Tucumán.' },
-  { slug: 'policiales', name: 'Policiales', description: 'Seguridad, justicia y hechos policiales.' },
-  { slug: 'actualidad', name: 'Actualidad', description: 'La agenda del día, al instante.' },
-  { slug: 'deportes', name: 'Deportes', description: 'Fútbol, rugby, básquet y el deporte tucumano.' },
-  { slug: 'opinion', name: 'Opinión', description: 'Columnas y colaboraciones de autores invitados.' },
-];
-/** Secciones viejas que pasan a otra: Tucumán ahora es Locales; Seguridad va a Policiales. */
-const EQUIVALENTES: Record<string, string> = { tucuman: 'locales', tucumn: 'locales', seguridad: 'policiales' };
-const normalizar = (slug: string) => EQUIVALENTES[slug] ?? slug;
-
-/**
- * Sección nueva "Internacional" (no existe en Netfan). Hasta que la redacción
- * la elija desde un panel propio, se asigna sola: notas de Actualidad o
- * Nacionales cuyo título habla de otro país y no de la Argentina ni de Tucumán.
- */
-const MUNDO = /\b(China|chin[oa]s?|Estados Unidos|EE\.? ?UU|Washington|Trump|Brasil|Lula|R[ií]o de Janeiro|S[aã]o Paulo|Chile|Boric|Kast|Uruguay|Paraguay|Bolivia|Per[uú]|Venezuela|Maduro|Colombia|M[eé]xico|Ecuador|Cuba|Espa[ñn]a|Madrid|Francia|Par[ií]s|Italia|Roma|Vaticano|Alemania|Reino Unido|Londres|Rusia|Putin|Ucrania|Zelenski|Israel|Gaza|Ir[aá]n|Jap[oó]n|India|Corea|Europa|europe[oa]s?|Uni[oó]n Europea|ONU|OTAN|G20|terremoto|tsunami|hurac[aá]n|mundial(?!ista)|internacional(?:es)?)\b/i;
-const MUNDO_BAJADA = /\b(estadounidense|brasileñ[oa]|chilen[oa]|español[a]?|frances[a]?|italian[oa]|británic[oa]|rus[oa]|chin[oa]|mundial|del mundo)\b/i;
-const LOCAL = /\b(Argentin[ao]s?|la Argentina|Milei|Caputo|Bullrich|Kicillof|Cristina|Macri|Massa|Francos|Sturzenegger|Tucum[aá]n|tucuman[oa]s?|Jaldo|Chahla|Congreso|Diputados|Senado|Naci[oó]n|riesgo pa[ií]s|d[oó]lar|AFA|Selecci[oó]n|Malvinas)\b/i;
+/** Sección del menú de cada nota importada de lapapa.com.ar (ver src/lib/secciones.mjs). */
 function seccionDe(n: NetfanNota): { slug: string; name: string } {
-  const slug = normalizar(n.category);
-  const enMenu = MENU.find((c) => c.slug === slug);
-  if (slug === 'actualidad' || slug === 'nacionales') {
-    const titulo = n.title.replace(/turistas argentinos/i, '');
-    const mundo = MUNDO.test(n.title) || MUNDO_BAJADA.test(n.excerpt);
-    if (mundo && !LOCAL.test(titulo)) return { slug: 'internacional', name: 'Internacional' };
-  }
-  return { slug, name: enMenu?.name ?? n.categoryName };
+  const slug = seccionDeNota(n);
+  return { slug, name: nombreDeSeccion(slug) };
 }
 
 function fromNetfan(n: NetfanNota, i: number, recientes: number): Article {

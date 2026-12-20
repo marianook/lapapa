@@ -1,0 +1,172 @@
+/**
+ * Worker del sitio de La Papa (lapapa-noticias).
+ *
+ * Los archivos del sitio (las páginas que arma Astro) se sirven solos y gratis,
+ * sin pasar por acá. El worker solo atiende lo que no es un archivo:
+ *   - /nota/ID/título   notas del archivo (las ~23.500 notas viejas de lapapa.com.ar), desde D1
+ *   - /archivo/fotos/…  fotos de esas notas, desde R2
+ *   - /api/buscar       buscador (todas las notas)
+ *   - /api/anteriores   «Ver más» de la portada
+ *   - direcciones viejas de lapapa.com.ar (principal.php, /noticias/…)
+ */
+import { renderNota, type NotaCompleta } from './plantilla';
+import { normalizar, nombreDeSeccion } from '../src/lib/secciones.mjs';
+import type { NotaResumen } from '../src/lib/modelo';
+
+interface Env {
+  ASSETS: { fetch(req: Request | string): Promise<Response> };
+  ARCHIVO: D1;
+  FOTOS: R2;
+}
+interface D1 { prepare(sql: string): { bind(...v: unknown[]): { all<T>(): Promise<{ results: T[] }>; first<T>(): Promise<T | null> } } }
+interface R2 { get(key: string): Promise<{ body: ReadableStream; httpEtag: string; writeHttpMetadata(h: Headers): void } | null> }
+interface Ctx { waitUntil(p: Promise<unknown>): void }
+
+interface FilaNota {
+  id: number; slug: string; titulo: string; bajada: string | null; seccion: string;
+  fecha: string; foto: string | null; cuerpo?: string; etiquetas?: string | null;
+}
+
+const MINUTO = 60;
+const json = (data: unknown, segundos = 5 * MINUTO) =>
+  new Response(JSON.stringify(data), {
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${segundos}` },
+  });
+
+/** URL pública de una foto: las copiadas a R2 se sirven desde /archivo/… */
+const urlFoto = (foto: string | null) => (!foto ? null : foto.startsWith('fotos/') ? `/archivo/${foto}` : foto);
+
+const resumen = (f: FilaNota): NotaResumen => ({
+  id: f.id,
+  ruta: `${f.id}/${f.slug}`,
+  titulo: f.titulo,
+  bajada: f.bajada ?? '',
+  seccion: f.seccion,
+  seccionNombre: nombreDeSeccion(f.seccion),
+  fecha: f.fecha,
+  foto: urlFoto(f.foto),
+});
+
+const COLUMNAS = 'id, slug, titulo, bajada, seccion, fecha, foto';
+
+/** Guarda en la caché de Cloudflare las respuestas que no cambian seguido. */
+async function conCache(req: Request, ctx: Ctx, hacer: () => Promise<Response>): Promise<Response> {
+  const cache = (caches as unknown as { default: Cache }).default;
+  const guardada = await cache.match(req);
+  if (guardada) return guardada;
+  const res = await hacer();
+  if (res.ok) ctx.waitUntil(cache.put(req, res.clone()));
+  return res;
+}
+
+async function noEncontrada(env: Env, origen: string): Promise<Response> {
+  const pagina = await env.ASSETS.fetch(new Request(`${origen}/404`));
+  return new Response(pagina.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
+
+// ---------- notas del archivo ----------
+
+async function nota(env: Env, url: URL, id: number, slug: string | undefined): Promise<Response> {
+  const fila = await env.ARCHIVO.prepare(`SELECT ${COLUMNAS}, cuerpo, etiquetas FROM notas WHERE id = ?`).bind(id).first<FilaNota>();
+  if (!fila) return noEncontrada(env, url.origin);
+  // Misma nota con otro título en la dirección (o sin título): a la dirección correcta
+  if (slug !== fila.slug) return Response.redirect(`${url.origin}/nota/${id}/${fila.slug}`, 301);
+
+  const { results: relacionadas } = await env.ARCHIVO.prepare(
+    `SELECT ${COLUMNAS} FROM notas WHERE seccion = ? AND fecha < ? AND foto IS NOT NULL ORDER BY fecha DESC LIMIT 3`,
+  ).bind(fila.seccion, fila.fecha).all<FilaNota>();
+
+  const completa: NotaCompleta = {
+    ...resumen(fila),
+    cuerpo: fila.cuerpo ?? '',
+    temas: (fila.etiquetas ?? '').split(',').map((t) => t.trim()).filter(Boolean),
+  };
+  const html = await renderNota(env, url.origin, completa, relacionadas.map(resumen));
+  return new Response(html, {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${60 * MINUTO}` },
+  });
+}
+
+// ---------- fotos ----------
+
+async function foto(env: Env, clave: string): Promise<Response> {
+  const obj = await env.FOTOS.get(clave);
+  if (!obj) return new Response('No encontrada', { status: 404 });
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set('etag', obj.httpEtag);
+  headers.set('cache-control', 'public, max-age=31536000, immutable');
+  return new Response(obj.body, { headers });
+}
+
+// ---------- buscador ----------
+
+/** Arma la consulta para el índice de búsqueda: cada palabra, también como comienzo de palabra. */
+function consultaFts(q: string): string {
+  const palabras = q
+    .normalize('NFC')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((p) => p.length >= 2)
+    .slice(0, 8);
+  return palabras.map((p) => `"${p}"*`).join(' ');
+}
+
+async function buscar(env: Env, url: URL): Promise<Response> {
+  const q = (url.searchParams.get('q') ?? '').slice(0, 120);
+  const desde = Math.max(0, Math.min(500, Number(url.searchParams.get('desde')) || 0));
+  const consulta = consultaFts(q);
+  if (!consulta) return json({ resultados: [], hayMas: false });
+  const POR_PAGINA = 20;
+  // Relevancia (el título pesa más que la bajada y el texto), con preferencia por lo más nuevo
+  const { results } = await env.ARCHIVO.prepare(
+    `SELECT n.id, n.slug, n.titulo, n.bajada, n.seccion, n.fecha, n.foto
+       FROM notas_fts JOIN notas n ON n.id = notas_fts.rowid
+      WHERE notas_fts MATCH ?
+      ORDER BY bm25(notas_fts, 8.0, 3.0, 1.0) / (1.0 + (julianday('now') - julianday(n.fecha)) / 180.0)
+      LIMIT ? OFFSET ?`,
+  ).bind(consulta, POR_PAGINA + 1, desde).all<FilaNota>();
+  return json({ resultados: results.slice(0, POR_PAGINA).map(resumen), hayMas: results.length > POR_PAGINA });
+}
+
+// ---------- «Ver más» ----------
+
+async function anteriores(env: Env, url: URL): Promise<Response> {
+  const antes = url.searchParams.get('antes') ?? '';
+  if (!/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(antes)) return json({ resultados: [] });
+  const cuantas = Math.max(1, Math.min(30, Number(url.searchParams.get('cuantas')) || 10));
+  const { results } = await env.ARCHIVO.prepare(`SELECT ${COLUMNAS} FROM notas WHERE fecha < ? ORDER BY fecha DESC LIMIT ?`)
+    .bind(antes, cuantas).all<FilaNota>();
+  return json({ resultados: results.map(resumen) }, 60 * MINUTO);
+}
+
+// ---------- direcciones viejas de lapapa.com.ar ----------
+
+function direccionVieja(url: URL): string | null {
+  const p = url.pathname.toLowerCase();
+  if (p === '/principal.php' || p === '/index.php') return '/';
+  if (p === '/archivo.php') return '/buscar';
+  if (p === '/contacto.php') return '/#contacto';
+  const seccion = /^\/noticias\/\d+\/([^/]+)/.exec(p);
+  if (seccion) return `/seccion/${normalizar(seccion[1])}`;
+  return null;
+}
+
+export default {
+  async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
+    const url = new URL(req.url);
+    const ruta = url.pathname.replace(/\/+$/, '') || '/';
+    try {
+      const n = /^\/nota\/(\d+)(?:\/([^/]+))?$/.exec(ruta);
+      if (n) return await conCache(req, ctx, () => nota(env, url, Number(n[1]), n[2]));
+      if (ruta.startsWith('/archivo/fotos/')) return await conCache(req, ctx, () => foto(env, ruta.slice('/archivo/'.length)));
+      if (ruta === '/api/buscar') return await conCache(req, ctx, () => buscar(env, url));
+      if (ruta === '/api/anteriores') return await conCache(req, ctx, () => anteriores(env, url));
+      const vieja = direccionVieja(url);
+      if (vieja) return Response.redirect(url.origin + vieja, 301);
+    } catch (e) {
+      console.error('Error en el worker:', e);
+      return new Response('Hubo un problema. Probá de nuevo en un momento.', { status: 503 });
+    }
+    return noEncontrada(env, url.origin);
+  },
+};

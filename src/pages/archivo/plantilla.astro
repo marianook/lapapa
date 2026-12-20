@@ -1,0 +1,28 @@
+---
+/**
+ * Plantilla de las notas del archivo (las ~23.500 notas viejas de lapapa.com.ar).
+ * No es una página para visitar: el worker (worker/plantilla.ts) la lee y
+ * reemplaza las marcas ZZ...ZZ con los datos de cada nota guardada en D1.
+ * Así las notas viejas se ven igual que las nuevas, con el mismo diseño.
+ */
+import NotaVista from '../../components/NotaVista.astro';
+import { getLatest } from '../../lib/news';
+import type { Article } from '../../lib/types';
+import { ARTICULO_MODELO, FECHA_NOTA } from '../../lib/modelo';
+
+const article: Article = {
+  slug: 'ZZRUTAZZ',
+  title: 'ZZTITULOZZ',
+  excerpt: 'ZZBAJADAZZ',
+  category: 'zzseccionzz',
+  author: 'redaccion',
+  date: FECHA_NOTA,
+  image: { src: 'ZZFOTOZZ', alt: 'ZZTITULOZZ' },
+  body: ['<!--cuerpo-->'],
+  tags: ['ZZTEMAZZ'],
+  views: 0,
+} as Article;
+
+const cat = { slug: 'zzseccionzz', name: 'ZZSECCIONZZ', description: '' };
+---
+<NotaVista article={article} cat={cat} related={[ARTICULO_MODELO]} more={getLatest(4)} plantilla />

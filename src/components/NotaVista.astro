@@ -1,0 +1,366 @@
+---
+/**
+ * Página completa de una nota. La usan las notas del sitio (/nota/...) y la
+ * plantilla de las notas del archivo (/archivo/plantilla), que el worker
+ * completa con los datos de cada nota vieja (ver worker/plantilla.ts).
+ */
+import Base from '../layouts/Base.astro';
+import AdSpace from './AdSpace.astro';
+import Media from './Media.astro';
+import ShareBar from './ShareBar.astro';
+import ArticleCard from './ArticleCard.astro';
+import Lateral from './Lateral.astro';
+import Newsletter from './Newsletter.astro';
+import SectionHead from './SectionHead.astro';
+import Icon from './Icon.astro';
+import type { Article, Category } from '../lib/types';
+import { getAuthor, topicSlug } from '../lib/news';
+import { formatDateTime, formatDateTimeShort, initials, readingTime } from '../lib/format';
+import { site } from '../lib/site';
+
+interface Props {
+  article: Article;
+  cat: Category;
+  related: Article[];
+  more: Article[];
+  /** Solo para la plantilla del archivo: marca las partes que el worker completa o repite. */
+  plantilla?: boolean;
+}
+const { article, cat, related, more, plantilla = false } = Astro.props;
+const author = article.byline ? { slug: 'panel', ...article.byline } : getAuthor(article.author);
+const minutes = plantilla ? 'ZZMINUTOSZZ' : readingTime([article.excerpt, ...article.body]);
+const url = new URL(`/nota/${article.slug}`, site.url).href;
+const marca = (m: string) => (plantilla ? `<!--${m}-->` : '');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': article.opinion ? 'OpinionNewsArticle' : 'NewsArticle',
+  headline: article.title,
+  description: article.excerpt,
+  datePublished: article.date,
+  dateModified: article.date,
+  articleSection: cat.name,
+  keywords: article.tags.join(', '),
+  author: { '@type': 'Person', name: author.name },
+  publisher: { '@type': 'NewsMediaOrganization', name: site.name, logo: { '@type': 'ImageObject', url: `${site.url}/brand/lapapa-main.svg` } },
+  mainEntityOfPage: url,
+};
+---
+<Base title={article.title} description={article.excerpt} type="article" current={cat.slug} showTicker={false} jsonLd={jsonLd}>
+  <div class="progress" aria-hidden="true"><span data-progress></span></div>
+
+  <article class="container note" data-article>
+    <header class="note-head">
+      <nav class="crumbs" aria-label="Ruta de navegación">
+        <a href="/">Inicio</a><Icon name="chevron" size={14} /><a href={`/seccion/${cat.slug}`}>{cat.name}</a>
+      </nav>
+      {article.kicker && <p class="kicker kicker--dot">{article.kicker}</p>}
+      <h1 class="note-title">{article.title}</h1>
+      <p class="note-excerpt">{article.excerpt}</p>
+
+      <div class="byline">
+        <span class="avatar" aria-hidden="true">{initials(author.name)}</span>
+        <div class="byline-text">
+          <p><span class="by">Por</span> <strong>{author.name}</strong></p>
+          <p class="meta">
+            <time datetime={article.date} title={formatDateTime(article.date)}>{formatDateTimeShort(article.date)}</time>
+            <span aria-hidden="true">·</span>
+            <span class="rt"><Icon name="clock" size={14} /> {minutes} min</span>
+          </p>
+        </div>
+        <div class="byline-tools">
+          <button type="button" class="icon-btn" data-font-size aria-label="Cambiar tamaño de letra" title="Tamaño de letra"><Icon name="type" /></button>
+        </div>
+      </div>
+    </header>
+
+    <Fragment set:html={marca('foto')} />
+    <Media image={article.image} seed={article.slug} ratio="16 / 9" eager label={cat.name} class="note-media" />
+    <Fragment set:html={marca('/foto')} />
+    {(article.image.caption || article.image.credit) && (
+      <p class="caption">{article.image.caption}{article.image.credit && <span> Foto: {article.image.credit}</span>}</p>
+    )}
+
+    <div class="note-layout">
+      <aside class="share-rail"><div class="sticky"><ShareBar url={url} title={article.title} vertical /></div></aside>
+
+      <div class="note-main">
+        <div class="share-top"><ShareBar url={url} title={article.title} /></div>
+        <AdSpace format="nota-arriba" class="sp-inicio" />
+        <div class="prose" data-prose>
+          {article.body.map((p) =>
+            /^\s*</.test(p) ? <Fragment set:html={p} /> : <p set:html={p} />
+          )}
+        </div>
+
+        <AdSpace format="nota" class="sp-inline" />
+
+        <Fragment set:html={marca('temas')} />
+        {article.tags.length > 0 && (
+          <div class="tags">
+            <span class="tags-label">Temas</span>
+            <ul>{article.tags.map((t) => {
+              const s = topicSlug(t);
+              return <li>{s ? <a href={`/tema/${s}`}>{t}</a> : <span>{t}</span>}</li>;
+            })}</ul>
+          </div>
+        )}
+
+        <Fragment set:html={marca('/temas')} />
+        <div class="note-foot" data-note-foot>
+          <ShareBar url={url} title={article.title} />
+        </div>
+
+        <aside class="author-box">
+          <span class="avatar avatar--l" aria-hidden="true">{initials(author.name)}</span>
+          <div>
+            <p class="meta">Escrito por</p>
+            <p class="author-name">{author.name}</p>
+            <p class="author-role">{author.role} · {site.name}</p>
+          </div>
+        </aside>
+      </div>
+
+      <aside class="note-side">
+        <Lateral />
+      </aside>
+    </div>
+  </article>
+
+  <!-- Barra de acciones fija abajo (celular): al alcance del pulgar -->
+  <div class="action-bar" data-action-bar aria-label="Acciones de la nota" role="toolbar">
+    <a class="ab-wa" href={`https://wa.me/?text=${encodeURIComponent(article.title + ' ' + url)}`} target="_blank" rel="noopener">
+      <Icon name="whatsapp" size={20} /> Compartir
+    </a>
+    <button type="button" class="ab-btn" data-ab-copy data-url={url} aria-label="Copiar enlace"><Icon name="link" size={20} /></button>
+    <button type="button" class="ab-btn" data-font-size aria-label="Cambiar tamaño de letra"><Icon name="type" size={20} /></button>
+    <button type="button" class="ab-btn" data-ab-native data-url={url} data-title={article.title} aria-label="Más opciones para compartir" hidden><Icon name="share" size={20} /></button>
+    <span class="ab-toast" role="status" aria-live="polite"></span>
+  </div>
+
+  <section class="container section" aria-labelledby="related">
+    <SectionHead title="Te puede interesar" id="related" />
+    <div class="grid cols-3">
+      <Fragment set:html={marca('relacionada')} />
+      {related.map((a) => <ArticleCard article={a} mobileRow />)}
+      <Fragment set:html={marca('/relacionada')} />
+    </div>
+  </section>
+
+  <section class="container section" aria-labelledby="more">
+    <SectionHead title="Más noticias" id="more" href="/" />
+    <div class="grid cols-4">
+      {more.map((a) => <ArticleCard article={a} variant="text" />)}
+    </div>
+  </section>
+
+  <div class="container section"><Newsletter /></div>
+</Base>
+
+<style>
+  /* ===== Base: celular ===== */
+  .progress { position: fixed; inset: 0 0 auto; height: 3px; z-index: 60; pointer-events: none; }
+  .progress span { display: block; height: 100%; width: 100%; background: var(--red-600); transform-origin: 0 50%; transform: scaleX(0); }
+
+  .note { padding-top: 16px; }
+  .note-head { max-width: 860px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; }
+  .crumbs { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; color: var(--text-faint); }
+  .crumbs a { padding-block: 6px; }
+  .crumbs a:hover { color: var(--accent); }
+  .crumbs a:last-child { color: var(--accent); font-weight: 800; }
+  .note-title { font-size: 1.75rem; font-weight: 800; line-height: 1.1; letter-spacing: -.025em; }
+  .note-excerpt { font-size: 1.06rem; line-height: 1.5; color: var(--text-soft); font-weight: 500; }
+
+  .byline { display: flex; align-items: center; gap: 12px; padding-block: 12px; margin-top: 4px; border-block: 1px solid var(--border); }
+  .avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 800; font-size: .8rem; }
+  .avatar--l { width: 56px; height: 56px; font-size: 1rem; background: var(--accent); }
+  .byline-text { display: flex; flex-direction: column; gap: 2px; font-size: .9rem; min-width: 0; }
+  .by { color: var(--text-faint); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .rt { display: inline-flex; gap: 4px; align-items: center; }
+  .byline-tools { margin-left: auto; }
+
+  /* Imagen de borde a borde en el celular */
+  .note :global(.note-media) { max-width: 1080px; margin: 20px calc(var(--gutter) * -1) 0; border-radius: 0; }
+  .caption { max-width: 1080px; margin: 8px auto 0; font-size: .8rem; color: var(--text-faint); }
+  .caption span { font-style: italic; }
+
+  .note-layout { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+  .share-rail, .share-top, .note-side { display: none; }
+  .sticky { position: sticky; top: 76px; }
+
+  .prose { --fs: 1.0625rem; font-size: var(--fs); line-height: 1.72; }
+  .prose :global(p) { margin-bottom: 1.25em; }
+  .prose > :global(p:first-child)::first-letter { float: left; font-size: 3.4em; line-height: .85; font-weight: 800; color: var(--accent); margin: .08em .1em 0 0; }
+  .prose :global(h2) { font-size: 1.35em; font-weight: 800; margin: 1.5em 0 .6em; }
+  .prose :global(strong) { font-weight: 700; }
+  .prose :global(a) { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+  .prose :global(blockquote) {
+    margin: 1.5em 0; padding: 2px 0 2px 18px; border-left: 4px solid var(--accent);
+    font-size: 1.2em; line-height: 1.45; font-weight: 700; font-style: italic; color: var(--text);
+  }
+  /* Contenido insertado desde el panel (videos, redes, mapas, cajas) */
+  .prose :global(.insert) { margin: 1.75em 0; }
+  .prose :global(.insert iframe) { display: block; width: 100%; border: 0; border-radius: 10px; background: var(--bg-muted); }
+  .prose :global(.insert--video iframe), .prose :global(.insert--mapa iframe) { aspect-ratio: 16 / 9; height: auto; }
+  .prose :global(.insert--mapa iframe) { aspect-ratio: 4 / 3; }
+  .prose :global(.insert--facebook:not(.insert--video) iframe) { height: 560px; max-width: 500px; margin-inline: auto; }
+  .prose :global(.insert--social) { display: flex; justify-content: center; }
+  .prose :global(.insert--social blockquote) { border: 1px solid var(--border); border-radius: 10px; padding: 1em; font-weight: 400; font-style: normal; max-width: 550px; width: 100%; margin: 0; }
+  .prose :global(.insert figcaption) { font-size: .82em; color: var(--text-soft); margin-top: .5em; }
+  .prose :global(.insert--destacado) { background: var(--bg-soft); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; padding: 1em 1.25em; }
+  .prose :global(.insert--destacado h3) { margin: 0 0 .4em; font-size: 1.05em; }
+  .prose :global(.insert--destacado p:last-child) { margin-bottom: 0; }
+  .prose :global(hr) { border: 0; border-top: 2px solid var(--border); margin: 2em auto; width: 40%; }
+  .prose :global(h3) { font-size: 1.15em; font-weight: 800; margin: 1.3em 0 .5em; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.3em; margin: 0 0 1.25em; }
+  .prose :global(li) { margin-bottom: .4em; }
+  .prose :global(img) { width: 100%; height: auto; border-radius: var(--radius); margin: 1.5em 0; }
+  .prose :global(.embed--yt) { position: relative; aspect-ratio: 16 / 9; margin: 1.5em 0; border-radius: var(--radius); overflow: hidden; background: #000; }
+  .prose :global(.embed--yt iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .prose :global(.embed--link a) {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px;
+    background: var(--bg-muted); color: var(--text); font-size: .9em; font-weight: 700; text-decoration: none;
+  }
+  :global([data-fs='1']) .prose { --fs: 1.2rem; }
+  :global([data-fs='2']) .prose { --fs: 1.35rem; }
+
+  :global(.sp-inline) { margin: 8px 0 28px; }
+  :global(.sp-inicio) { margin: 0 0 24px; }
+
+  .tags { display: flex; flex-direction: column; gap: 10px; }
+  .tags-label { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
+  .tags ul { display: flex; gap: 8px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+  .tags a, .tags span { display: flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--bg-muted); font-size: .85rem; font-weight: 700; transition: background .15s, color .15s; }
+  .tags a::before { content: '#'; color: var(--accent); margin-right: 2px; }
+  .tags a:hover { background: var(--accent); color: #fff; }
+  .tags a:hover::before { color: inherit; }
+  .note-foot { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .author-box { display: flex; gap: 14px; align-items: center; margin-top: 24px; padding: 18px; border-radius: var(--radius-l); background: var(--bg-soft); }
+  .author-name { font-weight: 800; font-size: 1.05rem; }
+  .author-role { font-size: .85rem; color: var(--text-soft); }
+
+  .cols-3, .cols-4 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .cols-3 > :global(* + *) { padding-top: 18px; border-top: 1px solid var(--border); }
+  .cols-4 > :global(*) { padding-top: 14px; border-top: 3px solid var(--accent); }
+
+  /* Barra de acciones fija abajo */
+  .action-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; gap: 8px;
+    padding: 10px var(--gutter) max(10px, env(safe-area-inset-bottom));
+    background: var(--bg); border-top: 1px solid var(--border); box-shadow: 0 -6px 24px rgb(31 34 51 / .08);
+    transform: translateY(110%); transition: transform .25s cubic-bezier(.2,.8,.2,1);
+  }
+  .action-bar.is-on { transform: none; }
+  .ab-wa {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 999px;
+    background: #25d366; color: #0b3d1f; font-weight: 800; font-size: .95rem;
+  }
+  .ab-wa:active { filter: brightness(.95); }
+  .ab-btn { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--bg-muted); color: var(--text); }
+  .ab-btn[hidden] { display: none; }
+  .ab-toast {
+    position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 6px); opacity: 0; pointer-events: none;
+    background: var(--ink); color: #fff; font-size: .82rem; font-weight: 700; padding: 8px 14px; border-radius: 999px; white-space: nowrap;
+    transition: opacity .2s, transform .2s;
+  }
+  .ab-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ===== 600 px ===== */
+  @media (min-width: 600px) {
+    .note { padding-top: 28px; }
+    .note-title { font-size: clamp(2rem, 4.6vw, 3.1rem); line-height: 1.07; letter-spacing: -.03em; }
+    .note-excerpt { font-size: clamp(1.1rem, 1.9vw, 1.3rem); }
+    .byline { padding-block: 16px; }
+    .avatar { width: 44px; height: 44px; font-size: .85rem; }
+    .note :global(.note-media) { margin: 28px auto 0; border-radius: var(--radius-l); }
+    .share-top { display: block; margin-bottom: 20px; }
+    .prose { --fs: 1.125rem; line-height: 1.75; }
+    :global([data-fs='1']) .prose { --fs: 1.25rem; }
+    :global([data-fs='2']) .prose { --fs: 1.4rem; }
+    .tags { flex-direction: row; align-items: center; flex-wrap: wrap; }
+    .tags a, .tags span { min-height: 34px; font-size: .82rem; }
+    .cols-3, .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; }
+    .cols-3 > :global(* + *) { padding-top: 0; border-top: 0; }
+    .action-bar { display: none; }
+  }
+
+  /* ===== 768 px ===== */
+  @media (min-width: 768px) {
+    .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    :global(.sp-inline) { margin-bottom: 32px; }
+  }
+
+  /* ===== 1024 px: aparece la columna lateral ===== */
+  @media (min-width: 1024px) {
+    .note-layout { grid-template-columns: minmax(0, 680px) 300px; justify-content: center; gap: 48px; margin-top: 32px; }
+    .note-side { display: block; }
+    .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  /* ===== 1200 px: compartir en columna fija a la izquierda ===== */
+  @media (min-width: 1200px) {
+    .note-layout { grid-template-columns: 64px minmax(0, 680px) 300px; gap: 56px; }
+    .share-rail { display: block; }
+    .share-top { display: none; }
+  }
+</style>
+
+<script>
+  // Barra de progreso de lectura
+  const bar = document.querySelector<HTMLElement>('[data-progress]');
+  const prose = document.querySelector<HTMLElement>('[data-prose]');
+  if (bar && prose) {
+    const onScroll = () => {
+      const r = prose.getBoundingClientRect();
+      const total = r.height - innerHeight * 0.5;
+      const p = Math.min(1, Math.max(0, (-r.top + innerHeight * 0.5) / Math.max(total, 1)));
+      bar.style.transform = `scaleX(${p})`;
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  // Tamaño de letra (accesibilidad), recordado entre visitas
+  const root = document.documentElement;
+  let saved: string | null = null;
+  try { saved = localStorage.getItem('fs'); } catch {}
+  if (saved) root.dataset.fs = saved;
+  document.querySelectorAll('[data-font-size]').forEach((b) => b.addEventListener('click', () => {
+    const next = String((Number(root.dataset.fs ?? 0) + 1) % 3);
+    root.dataset.fs = next;
+    try { localStorage.setItem('fs', next); } catch {}
+    toast(['Letra normal', 'Letra grande', 'Letra muy grande'][Number(next)]);
+  }));
+
+  // Barra de acciones (celular): aparece al pasar el encabezado y se oculta al llegar al pie
+  const actionBar = document.querySelector<HTMLElement>('[data-action-bar]');
+  const toastEl = actionBar?.querySelector<HTMLElement>('.ab-toast');
+  let toastTimer = 0;
+  function toast(msg: string) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toastEl.classList.remove('is-on'), 1600);
+  }
+  if (actionBar) {
+    const byline = document.querySelector('.byline');
+    const foot = document.querySelector('[data-note-foot]');
+    let pastHead = false, atFoot = false;
+    const sync = () => actionBar.classList.toggle('is-on', pastHead && !atFoot);
+    if (byline) new IntersectionObserver(([e]) => { pastHead = !e.isIntersecting && e.boundingClientRect.top < 0; sync(); }).observe(byline);
+    if (foot) new IntersectionObserver(([e]) => { atFoot = e.isIntersecting || e.boundingClientRect.top < 0; sync(); }).observe(foot);
+
+    const copy = actionBar.querySelector<HTMLElement>('[data-ab-copy]')!;
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(copy.dataset.url!); toast('¡Enlace copiado!'); }
+      catch { toast('No se pudo copiar el enlace'); }
+    });
+    const native = actionBar.querySelector<HTMLButtonElement>('[data-ab-native]')!;
+    if ('share' in navigator) {
+      native.hidden = false;
+      native.addEventListener('click', () => navigator.share({ title: native.dataset.title, url: native.dataset.url }).catch(() => {}));
+    }
+  }
+</script>
