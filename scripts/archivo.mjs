@@ -181,25 +181,57 @@ function tipoPorContenido(b) {
   return null;
 }
 
-async function copiarFoto(destino, copiadas, url, avisos) {
+/** Baja una imagen. Devuelve { bytes, tipo } o { error, definitivo } (definitivo: no tiene sentido reintentar). */
+async function bajar(url) {
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
+    if (!res.ok) return { error: `HTTP ${res.status}`, definitivo: [400, 401, 403, 404, 410].includes(res.status) };
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    // Algunas fotos vienen con extensión rara (.peg) y sin tipo de imagen: se mira el contenido
+    const tipo = /^image\//.test(res.headers.get('content-type') ?? '') ? res.headers.get('content-type') : tipoPorContenido(bytes);
+    if (!tipo) return { error: 'no es una imagen', definitivo: true };
+    return { bytes, tipo };
+  } catch (e) {
+    // Dominio que ya no existe (como telam.com.ar): no tiene sentido reintentar
+    return { error: e.cause?.code ?? e.message, definitivo: e.cause?.code === 'ENOTFOUND' };
+  }
+}
+
+/**
+ * Copia una foto a R2. Si el sitio original ya no la tiene (por ejemplo Télam,
+ * que cerró) o no deja bajarla, se busca la copia pública del Archivo de
+ * Internet (web.archive.org). Devuelve la clave en R2, o null si no se pudo:
+ * en ese caso anota en `fallas` si vale la pena reintentar más adelante.
+ */
+async function copiarFoto(destino, copiadas, url, avisos, fallas) {
   const clave = claveFoto(url);
   if (!clave) return null;
   if (copiadas.has(clave)) return clave;
   await sleep(PAUSA_FOTO);
+  let r = await bajar(url);
+  let origen = url;
+  if (!r.bytes) {
+    await sleep(1000);
+    const w = await bajar(`https://web.archive.org/web/2024id_/${url}`);
+    if (w.bytes) {
+      r = w;
+      origen = `web.archive.org: ${url}`;
+    } else {
+      avisos.push(`foto ${url}: ${r.error} (Archivo de Internet: ${w.error})`);
+      // Se reintenta solo si alguno de los dos puede andar más adelante
+      fallas.push({ url, reintentar: !(r.definitivo && w.definitivo) });
+      return null;
+    }
+  }
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    // Algunas fotos vienen con extensión rara (.peg) y sin tipo de imagen: se mira el contenido
-    const tipo = /^image\//.test(res.headers.get('content-type') ?? '') ? res.headers.get('content-type') : tipoPorContenido(bytes);
-    if (!tipo) throw new Error('no es una imagen');
-    await destino.subirFoto(clave, bytes, tipo);
-    copiadas.set(clave, url);
-    return clave;
+    await destino.subirFoto(clave, r.bytes, r.tipo);
   } catch (e) {
-    avisos.push(`foto ${url}: ${e.message}`);
+    avisos.push(`foto ${url}: no se pudo guardar en R2 (${e.message})`);
+    fallas.push({ url, reintentar: true });
     return null;
   }
+  copiadas.set(clave, origen);
+  return clave;
 }
 
 // ---------- una nota ----------
@@ -208,14 +240,17 @@ async function prepararNota(destino, copiadas, id, avisosGenerales) {
   const html = await get(`${BASE}/nota/${id}/x`);
   const n = html && parseNota(id, html);
   if (!n) return null;
-  const avisos = []; // fotos de esta nota que no se pudieron copiar
+  const fallas = []; // fotos de esta nota que no se pudieron copiar
+  const avisos = avisosGenerales;
+  // Algunas direcciones vienen escapadas dos veces («&amp;amp;»)
+  const limpiar = (u) => { let x = u; for (let i = 0; i < 3; i++) x = x.replace(/&amp;/g, '&'); return x; };
 
   // Fotos: se copian a R2; las que ya no existen se sacan (no quedan rotas)
-  const foto = n.image?.src ? await copiarFoto(destino, copiadas, n.image.src.replace(/&amp;/g, '&'), avisos) : null;
+  const foto = n.image?.src ? await copiarFoto(destino, copiadas, limpiar(n.image.src), avisos, fallas) : null;
 
   let cuerpo = n.body.join('\n');
   for (const [tag, src] of cuerpo.matchAll(/<img src="([^"]+)"[^>]*>/g)) {
-    const clave = await copiarFoto(destino, copiadas, src.replace(/&amp;/g, '&'), avisos);
+    const clave = await copiarFoto(destino, copiadas, limpiar(src), avisos, fallas);
     cuerpo = cuerpo.split(tag).join(clave ? tag.replace(`src="${src}"`, `src="/archivo/${clave}"`) : '');
   }
   cuerpo = cuerpo.replace(/<p>\s*<\/p>/g, '');
@@ -234,7 +269,8 @@ async function prepararNota(destino, copiadas, id, avisosGenerales) {
     cuerpo,
     etiquetas: n.tags.join(', '),
     texto: strip(cuerpo).slice(0, 20000),
-    fallas: (avisosGenerales.push(...avisos), avisos),
+    // Solo cuentan las fallas que pueden andar más adelante (servidor caído, corte de red)
+    fallas: fallas.filter((f) => f.reintentar).map((f) => f.url),
   };
 }
 
