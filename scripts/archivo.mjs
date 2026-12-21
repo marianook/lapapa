@@ -166,6 +166,15 @@ function claveFoto(url) {
   }
 }
 
+function tipoPorContenido(b) {
+  const hex = (n) => [...b.slice(0, n)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  if (hex(3) === 'ffd8ff') return 'image/jpeg';
+  if (hex(4) === '89504e47') return 'image/png';
+  if (hex(4) === '47494638') return 'image/gif';
+  if (hex(4) === '52494646' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'image/webp';
+  return null;
+}
+
 async function copiarFoto(destino, copiadas, url, avisos) {
   const clave = claveFoto(url);
   if (!clave) return null;
@@ -174,9 +183,11 @@ async function copiarFoto(destino, copiadas, url, avisos) {
   try {
     const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    if (!/^image\//.test(res.headers.get('content-type') ?? '')) throw new Error('no es una imagen');
     const bytes = new Uint8Array(await res.arrayBuffer());
-    await destino.subirFoto(clave, bytes, res.headers.get('content-type') || 'image/jpeg');
+    // Algunas fotos vienen con extensión rara (.peg) y sin tipo de imagen: se mira el contenido
+    const tipo = /^image\//.test(res.headers.get('content-type') ?? '') ? res.headers.get('content-type') : tipoPorContenido(bytes);
+    if (!tipo) throw new Error('no es una imagen');
+    await destino.subirFoto(clave, bytes, tipo);
     copiadas.set(clave, url);
     return clave;
   } catch (e) {
@@ -193,7 +204,7 @@ async function prepararNota(destino, copiadas, id, avisos) {
   if (!n) return null;
 
   // Fotos: se copian a R2; las que ya no existen se sacan (no quedan rotas)
-  const foto = n.image?.src ? await copiarFoto(destino, copiadas, n.image.src, avisos) : null;
+  const foto = n.image?.src ? await copiarFoto(destino, copiadas, n.image.src.replace(/&amp;/g, '&'), avisos) : null;
 
   let cuerpo = n.body.join('\n');
   for (const [tag, src] of cuerpo.matchAll(/<img src="([^"]+)"[^>]*>/g)) {
