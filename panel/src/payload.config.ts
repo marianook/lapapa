@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { Archivos } from './collections/Archivos'
 import { Notas } from './collections/Notas'
 import { Secciones } from './collections/Secciones'
 import { Publicidades } from './collections/Publicidades'
@@ -76,7 +77,7 @@ export default buildConfig({
     avatar: 'default',
   },
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
-  collections: [Notas, Secciones, Media, Publicidades, Users],
+  collections: [Notas, Secciones, Media, Archivos, Publicidades, Users],
   globals: [Portada, Columna],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
@@ -84,7 +85,7 @@ export default buildConfig({
   // Los cambios de estructura de la base se aplican al desplegar (npm run deploy), no al abrir el panel
   db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
   logger: esProduccion ? registroCloudflare : undefined,
-  plugins: [r2Storage({ bucket: cloudflare.env.R2 as any, collections: { media: true } })],
+  plugins: [r2Storage({ bucket: cloudflare.env.R2 as any, collections: { media: true, archivos: true } })],
   onInit: async (payload) => {
     // Primera vez: carga las secciones del sitio
     const { totalDocs } = await payload.count({ collection: 'secciones' })

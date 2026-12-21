@@ -70,6 +70,7 @@ export interface Config {
     notas: Nota;
     secciones: Seccione;
     media: Media;
+    archivos: Archivo;
     publicidades: Publicidade;
     users: User;
     'payload-kv': PayloadKv;
@@ -82,6 +83,7 @@ export interface Config {
     notas: NotasSelect<false> | NotasSelect<true>;
     secciones: SeccionesSelect<false> | SeccionesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    archivos: ArchivosSelect<false> | ArchivosSelect<true>;
     publicidades: PublicidadesSelect<false> | PublicidadesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -194,7 +196,7 @@ export interface Nota {
   fechaPublicacion?: string | null;
   destacada?: boolean | null;
   /**
-   * Aparece en la cinta roja de arriba.
+   * Aparece en la cinta roja de arriba durante 2 horas desde la publicación. La última nota tildada se queda en la cinta hasta que se tilde otra (como máximo 24 horas).
    */
   ultimoMomento?: boolean | null;
   /**
@@ -309,6 +311,29 @@ export interface User {
   collection: 'users';
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "archivos".
+ */
+export interface Archivo {
+  id: number;
+  /**
+   * Cómo se ve en la nota. Ej.: "Resolución del Ministerio de Educación". Si queda vacío, se usa el nombre del archivo.
+   */
+  titulo?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * Avisos que aparecen en los espacios del sitio. Se muestran solo entre las fechas elegidas; si hay varios en el mismo lugar, se van alternando.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -397,6 +422,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'archivos';
+        value: number | Archivo;
       } | null)
     | ({
         relationTo: 'publicidades';
@@ -509,6 +538,25 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "archivos_select".
+ */
+export interface ArchivosSelect<T extends boolean = true> {
+  titulo?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "publicidades_select".
  */
 export interface PublicidadesSelect<T extends boolean = true> {
@@ -604,7 +652,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface Portada {
   id: number;
   /**
-   * Aparecen debajo del menú. Si queda vacío, se eligen solos según las notas más recientes.
+   * Aparecen debajo del menú (hasta 8). Si queda vacío, se eligen solos: los temas que se repiten en al menos 2 de las últimas 20 notas.
    */
   temasDelDia?: string[] | null;
   updatedAt?: string | null;

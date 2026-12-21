@@ -250,10 +250,24 @@ export const CONVERSORES_INSERTAR: Record<string, Conv> = {
 type FotoTexto = { url?: string | null; alt?: string | null; credito?: string | null; mimeType?: string | null; width?: number | null; height?: number | null; filename?: string | null }
 
 /** Foto subida o pegada en el texto de la nota: imagen con su crédito abajo. */
+const TIPOS: Record<string, string> = { pdf: 'PDF', doc: 'Word', docx: 'Word', odt: 'Documento', xls: 'Excel', xlsx: 'Excel', ods: 'Planilla', ppt: 'PowerPoint', pptx: 'PowerPoint', txt: 'Texto', csv: 'CSV' }
+
+const peso = (b?: number | null) =>
+  !b ? '' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+
+/** Archivo para descargar (PDF, Word, Excel...): recuadro con nombre, tipo, peso y botón. */
+function archivoHtml(f: FotoTexto & { titulo?: string | null; filesize?: number | null }) {
+  const ext = (f.filename ?? '').split('.').pop()?.toLowerCase() ?? ''
+  const tipo = TIPOS[ext] ?? (ext ? ext.toUpperCase() : 'Archivo')
+  const nombre = limpiar(f.titulo) || (f.filename ?? 'Archivo').replace(/\.[^.]+$/, '')
+  const datos = [tipo, peso(f.filesize)].filter(Boolean).join(' · ')
+  return `<a class="insert insert--archivo" href="${esc(f.url)}" target="_blank" rel="noopener"><span class="archivo-icono" aria-hidden="true">${esc(ext.slice(0, 4).toUpperCase() || 'DOC')}</span><span class="archivo-texto"><strong>${esc(nombre)}</strong><small>${esc(datos)}</small></span><span class="archivo-abrir">Abrir</span></a>`
+}
+
 export const CONVERSOR_FOTO = ({ node }: { node: { value?: unknown } }) => {
   const f = node.value as FotoTexto | null
   if (!f || typeof f !== 'object' || !f.url) return ''
-  if (f.mimeType && !f.mimeType.startsWith('image')) return `<a href="${esc(f.url)}">${esc(f.filename ?? 'Archivo')}</a>`
+  if (f.mimeType && !f.mimeType.startsWith('image')) return archivoHtml(f)
   const medidas = f.width && f.height ? ` width="${f.width}" height="${f.height}"` : ''
   return `<figure class="insert insert--foto"><img src="${esc(f.url)}" alt="${esc(f.alt ?? '')}"${medidas} loading="lazy" decoding="async">${pie(f.credito)}</figure>`
 }
