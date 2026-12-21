@@ -410,6 +410,10 @@ async function main() {
   console.log(`Fotos faltantes: ${fotos.recuperadas} recuperadas en esta corrida (de ${fotos.probadas} probadas).`);
   console.log(`  En total: ${estados.recuperada ?? 0} recuperadas, ${estados.pendiente ?? 0} por intentar, ${estados.perdida ?? 0} sin copia en ningún lado.`);
   console.log(`Archivo: ${total} notas. Copiado hasta la nota ${hecho} de ${ultimo}${hecho >= ultimo ? ' (completo)' : ''}.`);
+  if (process.env.GITHUB_OUTPUT && !tramoFijo) {
+    const { appendFileSync } = await import('node:fs');
+    appendFileSync(process.env.GITHUB_OUTPUT, `falta=${hecho < ultimo ? 'si' : 'no'}\n`);
+  }
   if (avisos.length) console.log(`Avisos (${avisos.length}):\n  ${avisos.slice(0, 30).join('\n  ')}`);
 }
 

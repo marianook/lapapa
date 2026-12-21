@@ -29,6 +29,7 @@ on:
 
 permissions:
   contents: read
+  actions: write # para encadenar la corrida siguiente
 
 concurrency:
   group: archivo-notas
@@ -51,6 +52,7 @@ jobs:
           node-version: 22
 
       - name: Copiar notas al archivo
+        id: copia
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         env:
           MINUTOS: ${{ inputs.minutos || '50' }}
@@ -63,6 +65,13 @@ jobs:
           if [ -n "$HASTA" ]; then ARGS="$ARGS --hasta $HASTA"; fi
           if [ -n "$REPASAR" ]; then ARGS="$ARGS --repasar $REPASAR"; fi
           node scripts/archivo.mjs $ARGS
+
+      # Mientras falte copiar, la corrida siguiente arranca apenas termina esta.
+      - name: Encadenar la corrida siguiente
+        if: steps.copia.outputs.falta == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/archivo.yml/dispatches -f ref=main -f "inputs[minutos]=50"
 
       - name: Falta configurar
         if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
