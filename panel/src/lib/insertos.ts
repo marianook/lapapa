@@ -244,3 +244,36 @@ export const CONVERSORES_INSERTAR: Record<string, Conv> = {
     return `<aside class="insert insert--destacado">${limpiar(node.fields.titulo) ? `<h3>${esc(node.fields.titulo)}</h3>` : ''}${parrafos}</aside>`
   },
 }
+
+/* ---------- Fotos dentro del texto ---------- */
+
+type FotoTexto = { url?: string | null; alt?: string | null; credito?: string | null; mimeType?: string | null; width?: number | null; height?: number | null; filename?: string | null }
+
+/** Foto subida o pegada en el texto de la nota: imagen con su crédito abajo. */
+export const CONVERSOR_FOTO = ({ node }: { node: { value?: unknown } }) => {
+  const f = node.value as FotoTexto | null
+  if (!f || typeof f !== 'object' || !f.url) return ''
+  if (f.mimeType && !f.mimeType.startsWith('image')) return `<a href="${esc(f.url)}">${esc(f.filename ?? 'Archivo')}</a>`
+  const medidas = f.width && f.height ? ` width="${f.width}" height="${f.height}"` : ''
+  return `<figure class="insert insert--foto"><img src="${esc(f.url)}" alt="${esc(f.alt ?? '')}"${medidas} loading="lazy" decoding="async">${pie(f.credito)}</figure>`
+}
+
+/**
+ * Al leer la nota, las fotos del texto todavía vienen como número: se buscan
+ * antes de pasar el texto a HTML para que el sitio las muestre.
+ */
+export async function completarFotos(
+  nodo: unknown,
+  buscar: (coleccion: string, id: number | string) => Promise<unknown>,
+): Promise<unknown> {
+  if (Array.isArray(nodo)) return Promise.all(nodo.map((n) => completarFotos(n, buscar)))
+  if (!nodo || typeof nodo !== 'object') return nodo
+  const n = nodo as Record<string, unknown>
+  const copia: Record<string, unknown> = { ...n }
+  if (n.type === 'upload' && (typeof n.value === 'number' || typeof n.value === 'string')) {
+    copia.value = await buscar(String(n.relationTo ?? 'media'), n.value).catch(() => null)
+  }
+  if (n.children) copia.children = await completarFotos(n.children, buscar)
+  if (n.root) copia.root = await completarFotos(n.root, buscar)
+  return copia
+}

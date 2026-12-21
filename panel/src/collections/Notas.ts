@@ -1,7 +1,7 @@
 import { APIError, type CollectionConfig } from 'payload'
 import { BlocksFeature, FixedToolbarFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
-import { BLOQUES_INSERTAR, CONVERSORES_INSERTAR } from '../lib/insertos'
+import { BLOQUES_INSERTAR, CONVERSORES_INSERTAR, CONVERSOR_FOTO, completarFotos } from '../lib/insertos'
 import { slugify } from '../lib/slugify'
 import { avisarAlSitio } from '../lib/avisarAlSitio'
 import { puedePublicar } from './Users'
@@ -82,11 +82,17 @@ export const Notas: CollectionConfig = {
       virtual: true,
       admin: { hidden: true },
       hooks: {
-        afterRead: [({ siblingData }) => (siblingData?.cuerpo ? convertLexicalToHTML({
-                data: siblingData.cuerpo,
-                disableContainer: true,
-                converters: ({ defaultConverters }) => ({ ...defaultConverters, blocks: CONVERSORES_INSERTAR }),
-              }) : '')],
+        afterRead: [async ({ siblingData, req }) => {
+          if (!siblingData?.cuerpo) return ''
+          // Las fotos del texto llegan como número: se buscan para poder mostrarlas.
+          const cuerpo = await completarFotos(siblingData.cuerpo, (coleccion, id) =>
+            req.payload.findByID({ collection: coleccion as 'media', id, depth: 0, req, overrideAccess: true }))
+          return convertLexicalToHTML({
+            data: cuerpo as typeof siblingData.cuerpo,
+            disableContainer: true,
+            converters: ({ defaultConverters }) => ({ ...defaultConverters, upload: CONVERSOR_FOTO, blocks: CONVERSORES_INSERTAR }),
+          })
+        }],
       },
     },
     {
