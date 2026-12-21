@@ -56,7 +56,7 @@ export default async function VistaPrevia({ params }: { params: Promise<{ id: st
         {src && (
           <figure className="vp-foto">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt={foto?.alt ?? ''} />
+            <img src={src} alt={foto?.alt || nota.titulo || ''} />
             {(nota.epigrafe || foto?.credito) && <figcaption>{nota.epigrafe}{foto?.credito ? ` Foto: ${foto.credito}` : ''}</figcaption>}
           </figure>
         )}

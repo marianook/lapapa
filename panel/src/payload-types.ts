@@ -254,9 +254,9 @@ export interface Seccione {
 export interface Media {
   id: number;
   /**
-   * Qué se ve en la foto. Lo leen Google y las personas con lectores de pantalla.
+   * Qué se ve en la foto. Si queda vacía, se usa el título de la nota.
    */
-  alt: string;
+  alt?: string | null;
   /**
    * Ej.: Foto: Prensa Gobierno de Tucumán
    */

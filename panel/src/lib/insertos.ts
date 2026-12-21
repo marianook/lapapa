@@ -279,15 +279,20 @@ export const CONVERSOR_FOTO = ({ node }: { node: { value?: unknown } }) => {
 export async function completarFotos(
   nodo: unknown,
   buscar: (coleccion: string, id: number | string) => Promise<unknown>,
+  altPorDefecto = '',
 ): Promise<unknown> {
-  if (Array.isArray(nodo)) return Promise.all(nodo.map((n) => completarFotos(n, buscar)))
+  if (Array.isArray(nodo)) return Promise.all(nodo.map((n) => completarFotos(n, buscar, altPorDefecto)))
   if (!nodo || typeof nodo !== 'object') return nodo
   const n = nodo as Record<string, unknown>
   const copia: Record<string, unknown> = { ...n }
   if (n.type === 'upload' && (typeof n.value === 'number' || typeof n.value === 'string')) {
     copia.value = await buscar(String(n.relationTo ?? 'media'), n.value).catch(() => null)
   }
-  if (n.children) copia.children = await completarFotos(n.children, buscar)
-  if (n.root) copia.root = await completarFotos(n.root, buscar)
+  // Foto sin descripción: se usa el título de la nota
+  if (n.type === 'upload' && copia.value && typeof copia.value === 'object' && !(copia.value as { alt?: string }).alt) {
+    copia.value = { ...(copia.value as object), alt: altPorDefecto }
+  }
+  if (n.children) copia.children = await completarFotos(n.children, buscar, altPorDefecto)
+  if (n.root) copia.root = await completarFotos(n.root, buscar, altPorDefecto)
   return copia
 }
