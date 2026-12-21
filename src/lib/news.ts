@@ -318,19 +318,24 @@ export function getByTopic(slug: string): Article[] {
  * Temas del día: los más presentes en las notas recientes y más leídas.
  * Cuando haya CMS, la redacción podrá fijarlos a mano.
  */
+const MINIMO_NOTAS_POR_TEMA = 2;
+
 export function getTrendingTopics(limit = 8): Topic[] {
   // Si la redacción eligió los temas a mano en el panel, se usan esos
   const elegidos = (panelPortada?.temasDelDia ?? []).map((t) => getTopic(slugify(t))).filter(Boolean) as Topic[];
   if (elegidos.length) return elegidos.slice(0, limit);
 
+  // Automáticos: solo los temas que se repiten en al menos 2 de las últimas 20 notas
   const score = new Map<string, number>();
+  const notas = new Map<string, number>();
   getAllArticles().slice(0, 20).forEach((a, i) => {
-    for (const name of a.tags) {
-      const slug = slugify(name);
+    for (const slug of new Set(a.tags.map(slugify))) {
       if (HIDDEN_TOPICS.has(slug)) continue;
       score.set(slug, (score.get(slug) ?? 0) + (20 - i) + a.views / 2000);
+      notas.set(slug, (notas.get(slug) ?? 0) + 1);
     }
   });
+  for (const [slug, n] of notas) if (n < MINIMO_NOTAS_POR_TEMA) score.delete(slug);
   const topics = getTopics();
   return [...score.entries()]
     .sort((a, b) => b[1] - a[1])

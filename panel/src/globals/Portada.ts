@@ -15,7 +15,7 @@ export const Portada: GlobalConfig = {
       type: 'text',
       hasMany: true,
       label: 'Temas del día',
-      admin: { description: 'Aparecen debajo del menú. Si queda vacío, se eligen solos según las notas más recientes.' },
+      admin: { description: 'Aparecen debajo del menú (hasta 8). Si queda vacío, se eligen solos: los temas que se repiten en al menos 2 de las últimas 20 notas.' },
     },
   ],
   hooks: { afterChange: [async ({ req }) => { await avisarAlSitio(req, 'portada') }] },

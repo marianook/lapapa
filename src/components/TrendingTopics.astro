@@ -1,7 +1,7 @@
 ---
 import { getTrendingTopics } from '../lib/news';
 import HScroll from './HScroll.astro';
-const topics = getTrendingTopics(10);
+const topics = getTrendingTopics(8);
 ---
 {topics.length > 0 && (
   <nav class="trending" aria-labelledby="trending-label">
