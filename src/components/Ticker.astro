@@ -1,5 +1,5 @@
 ---
-import { getBreaking, venceUltimoMomento } from '../lib/news';
+import { getBreaking } from '../lib/news';
 import { formatTime } from '../lib/format';
 const items = getBreaking();
 ---
@@ -9,8 +9,8 @@ const items = getBreaking();
       <span class="ticker-label"><span class="dot"></span><span class="short">Ahora</span><span class="long">Último momento</span></span>
       <div class="ticker-track">
         <ul class="ticker-list">
-          {[...items, ...items].map((a, i) => (
-            <li aria-hidden={i >= items.length ? 'true' : undefined} data-vence={venceUltimoMomento(a)}>
+          {[...items, ...items].map(({ article: a, vence }, i) => (
+            <li aria-hidden={i >= items.length ? 'true' : undefined} data-vence={vence}>
               <a href={`/nota/${a.slug}`} tabindex={i >= items.length ? -1 : undefined}>
                 <time datetime={a.date}>{formatTime(a.date)}</time> {a.title}
               </a>

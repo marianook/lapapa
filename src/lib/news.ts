@@ -227,8 +227,16 @@ export const VENCE_ULTIMO_MOMENTO = 2 * 60 * 60 * 1000;
 export const venceUltimoMomento = (a: Pick<Article, 'date'>) => +new Date(a.date) + VENCE_ULTIMO_MOMENTO;
 export const esUltimoMomento = (a: Pick<Article, 'breaking' | 'date'>) => Boolean(a.breaking) && venceUltimoMomento(a) > Date.now();
 
-export function getBreaking(): Article[] {
-  return getAllArticles().filter(esUltimoMomento);
+/** La última nota tildada se queda en la cinta hasta que se tilde otra, con un tope de 24 horas. */
+export const VENCE_ULTIMA_DE_LA_CINTA = 24 * 60 * 60 * 1000;
+
+/** Notas de la cinta roja, cada una con el momento en que sale de la cinta. */
+export function getBreaking(): { article: Article; vence: number }[] {
+  const tildadas = getAllArticles().filter((a) => a.breaking);
+  const ahora = Date.now();
+  return tildadas
+    .map((a, i) => ({ article: a, vence: i === 0 ? +new Date(a.date) + VENCE_ULTIMA_DE_LA_CINTA : venceUltimoMomento(a) }))
+    .filter((c) => c.vence > ahora);
 }
 
 export function getLatest(limit = 8, exclude: string[] = []): Article[] {
