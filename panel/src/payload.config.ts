@@ -83,7 +83,7 @@ export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   // Los cambios de estructura de la base se aplican al desplegar (npm run deploy), no al abrir el panel
-  db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
+  db: sqliteD1Adapter({ binding: cloudflare.env.D1, push: false }),
   logger: esProduccion ? registroCloudflare : undefined,
   plugins: [r2Storage({ bucket: cloudflare.env.R2 as any, collections: { media: true, archivos: true } })],
   onInit: async (payload) => {
