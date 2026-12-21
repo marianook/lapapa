@@ -16,8 +16,9 @@
  *   node scripts/archivo.mjs --repasar 1-995    # volver a intentar las fotos de notas ya copiadas
  *   node scripts/archivo.mjs --local carpeta    # prueba: guarda en una base SQLite y una carpeta
  *
- * Las notas con alguna foto que no se pudo copiar quedan anotadas en «pendientes»
- * y se reintentan al principio de las corridas siguientes (hasta 5 veces).
+ * Las fotos que no se pudieron copiar quedan en la lista «fotos_faltantes» y una
+ * marca invisible en la nota. Al final de cada corrida se recuperan de a poco
+ * (del sitio original o del Archivo de Internet) y se ponen en su lugar.
  *
  * Para Cloudflare necesita estas variables (en GitHub van como «secrets»):
  *   CLOUDFLARE_API_TOKEN   permiso de edición de D1 y de R2
@@ -40,12 +41,15 @@ const PAUSA_NOTA = 700; // ms entre notas
 const PAUSA_FOTO = 150; // ms entre fotos
 const POR_LOTE = 20; // notas que se guardan juntas en la base
 const REVISAR_ULTIMAS = 150; // números recientes que se vuelven a mirar en cada corrida
-const MAX_INTENTOS = 5; // corridas (una por hora) en las que se reintenta una foto que falló
+const MAX_INTENTOS = 6; // veces que se intenta recuperar una foto antes de darla por perdida
+const PAUSA_ARCHIVO_INTERNET = 5000; // ms entre pedidos a web.archive.org (limita los pedidos por minuto)
+const MINUTOS_FOTOS = 10; // minutos de cada corrida reservados para recuperar fotos
 const BUCKET = process.env.ARCHIVO_BUCKET || 'lapapa-archivo';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fin = Date.now() + MINUTOS * 60_000;
-const quedaTiempo = () => Date.now() < fin;
+// La copia de notas deja libres los últimos minutos para recuperar fotos faltantes
+const quedaTiempo = () => Date.now() < fin - Math.min(MINUTOS_FOTOS, MINUTOS / 3) * 60_000;
 
 // ---------- base de datos ----------
 
@@ -81,6 +85,17 @@ export const ESQUEMA = [
   `CREATE TABLE IF NOT EXISTS progreso (clave TEXT PRIMARY KEY, valor TEXT NOT NULL)`,
   // Notas con alguna foto que no se pudo copiar: se vuelven a intentar en las corridas siguientes
   `CREATE TABLE IF NOT EXISTS pendientes (id INTEGER PRIMARY KEY, intentos INTEGER NOT NULL DEFAULT 0, error TEXT)`,
+  // Fotos que no se pudieron copiar: se recuperan aparte, despacio (ver recuperarFotos)
+  `CREATE TABLE IF NOT EXISTS fotos_faltantes (
+    url TEXT NOT NULL,
+    nota_id INTEGER NOT NULL,
+    tipo TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'pendiente',
+    intentos INTEGER NOT NULL DEFAULT 0,
+    error TEXT,
+    PRIMARY KEY (url, nota_id, tipo)
+  )`,
+  `CREATE INDEX IF NOT EXISTS fotos_faltantes_estado ON fotos_faltantes (estado, intentos)`,
 ];
 
 /** Valor como literal de SQLite (para mandar varias sentencias juntas). */
@@ -198,61 +213,53 @@ async function bajar(url) {
   }
 }
 
+/** Marca invisible en el cuerpo de una nota donde va una foto que todavía no se pudo copiar. */
+const marcaFoto = (url) => `<!--foto-pendiente:${encodeURIComponent(url).replace(/-/g, '%2D')}-->`;
+
 /**
- * Copia una foto a R2. Si el sitio original ya no la tiene (por ejemplo Télam,
- * que cerró) o no deja bajarla, se busca la copia pública del Archivo de
- * Internet (web.archive.org). Devuelve la clave en R2, o null si no se pudo:
- * en ese caso anota en `fallas` si vale la pena reintentar más adelante.
+ * Copia una foto a R2 directo desde su sitio. Devuelve la clave en R2, o null
+ * si no se pudo (la foto queda en la lista de faltantes y se recupera aparte,
+ * ver recuperarFotos).
  */
-async function copiarFoto(destino, copiadas, url, avisos, fallas) {
+async function copiarFoto(destino, copiadas, url, avisos, faltantes, tipo) {
   const clave = claveFoto(url);
   if (!clave) return null;
   if (copiadas.has(clave)) return clave;
   await sleep(PAUSA_FOTO);
-  let r = await bajar(url);
-  let origen = url;
-  if (!r.bytes) {
-    await sleep(1000);
-    const w = await bajar(`https://web.archive.org/web/2024id_/${url}`);
-    if (w.bytes) {
-      r = w;
-      origen = `web.archive.org: ${url}`;
-    } else {
-      avisos.push(`foto ${url}: ${r.error} (Archivo de Internet: ${w.error})`);
-      // Se reintenta solo si alguno de los dos puede andar más adelante
-      fallas.push({ url, reintentar: !(r.definitivo && w.definitivo) });
-      return null;
+  const r = await bajar(url);
+  if (r.bytes) {
+    try {
+      await destino.subirFoto(clave, r.bytes, r.tipo);
+      copiadas.set(clave, url);
+      return clave;
+    } catch (e) {
+      r.error = `no se pudo guardar en R2 (${e.message})`;
     }
   }
-  try {
-    await destino.subirFoto(clave, r.bytes, r.tipo);
-  } catch (e) {
-    avisos.push(`foto ${url}: no se pudo guardar en R2 (${e.message})`);
-    fallas.push({ url, reintentar: true });
-    return null;
-  }
-  copiadas.set(clave, origen);
-  return clave;
+  avisos.push(`foto ${url}: ${r.error}`);
+  faltantes.push({ url, tipo });
+  return null;
 }
 
 // ---------- una nota ----------
 
-async function prepararNota(destino, copiadas, id, avisosGenerales) {
+async function prepararNota(destino, copiadas, id, avisos) {
   const html = await get(`${BASE}/nota/${id}/x`);
   const n = html && parseNota(id, html);
   if (!n) return null;
-  const fallas = []; // fotos de esta nota que no se pudieron copiar
-  const avisos = avisosGenerales;
+  const faltantes = []; // fotos de esta nota que no se pudieron copiar
   // Algunas direcciones vienen escapadas dos veces («&amp;amp;»)
   const limpiar = (u) => { let x = u; for (let i = 0; i < 3; i++) x = x.replace(/&amp;/g, '&'); return x; };
 
-  // Fotos: se copian a R2; las que ya no existen se sacan (no quedan rotas)
-  const foto = n.image?.src ? await copiarFoto(destino, copiadas, limpiar(n.image.src), avisos, fallas) : null;
+  const foto = n.image?.src ? await copiarFoto(destino, copiadas, limpiar(n.image.src), avisos, faltantes, 'principal') : null;
 
+  // Fotos del cuerpo: las que no se pudieron copiar dejan una marca invisible
+  // en su lugar, para ponerlas cuando se recuperen
   let cuerpo = n.body.join('\n');
   for (const [tag, src] of cuerpo.matchAll(/<img src="([^"]+)"[^>]*>/g)) {
-    const clave = await copiarFoto(destino, copiadas, limpiar(src), avisos, fallas);
-    cuerpo = cuerpo.split(tag).join(clave ? tag.replace(`src="${src}"`, `src="/archivo/${clave}"`) : '');
+    const url = limpiar(src);
+    const clave = await copiarFoto(destino, copiadas, url, avisos, faltantes, 'cuerpo');
+    cuerpo = cuerpo.split(tag).join(clave ? tag.replace(`src="${src}"`, `src="/archivo/${clave}"`) : claveFoto(url) ? marcaFoto(url) : '');
   }
   cuerpo = cuerpo.replace(/<p>\s*<\/p>/g, '');
   // Enlaces a otras notas del diario: quedan dentro del sitio nuevo
@@ -270,8 +277,7 @@ async function prepararNota(destino, copiadas, id, avisosGenerales) {
     cuerpo,
     etiquetas: n.tags.join(', '),
     texto: strip(cuerpo).slice(0, 20000),
-    // Solo cuentan las fallas que pueden andar más adelante (servidor caído, corte de red)
-    fallas: fallas.filter((f) => f.reintentar).map((f) => f.url),
+    faltantes,
   };
 }
 
@@ -285,13 +291,73 @@ async function guardar(destino, notas, copiadas, nuevasFotos) {
       `INSERT INTO notas (${COLS.join(', ')}, importada) VALUES (${COLS.map((c) => lit(n[c])).join(', ')}, ${lit(ahora)})
        ON CONFLICT (id) DO UPDATE SET ${COLS.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ')}, importada = excluded.importada;`),
     ...nuevasFotos.map((c) => `INSERT OR IGNORE INTO fotos (clave, original) VALUES (${lit(c)}, ${lit(copiadas.get(c))});`),
-    ...notas.map((n) =>
-      n.fallas.length
-        ? `INSERT INTO pendientes (id, intentos, error) VALUES (${n.id}, 1, ${lit(n.fallas.join(' | ').slice(0, 500))})
-           ON CONFLICT (id) DO UPDATE SET intentos = pendientes.intentos + 1, error = excluded.error;`
-        : `DELETE FROM pendientes WHERE id = ${n.id};`),
+    ...notas.flatMap((n) => n.faltantes.map((f) =>
+      `INSERT OR IGNORE INTO fotos_faltantes (url, nota_id, tipo) VALUES (${lit(f.url)}, ${n.id}, ${lit(f.tipo)});`)),
+    // La nota ya se volvió a procesar con el sistema de fotos faltantes
+    ...notas.map((n) => `DELETE FROM pendientes WHERE id = ${n.id};`),
   ].join('\n');
   await destino.consulta(sql);
+}
+
+// ---------- fotos faltantes ----------
+
+/**
+ * Recupera fotos que no se pudieron copiar: primero se vuelve a probar el sitio
+ * original (pudo haber sido un corte) y si no, la copia pública del Archivo de
+ * Internet (web.archive.org), que guarda fotos de sitios que ya no existen,
+ * como Télam. Va despacio (el Archivo de Internet limita los pedidos) y, si
+ * pide esperar, se sigue en la próxima corrida.
+ */
+async function recuperarFotos(destino, copiadas, hastaCuando) {
+  const lista = await destino.consulta(
+    `SELECT url, nota_id, tipo, intentos FROM fotos_faltantes WHERE estado = 'pendiente' ORDER BY intentos, nota_id LIMIT 400`,
+  );
+  let recuperadas = 0, perdidas = 0, probadas = 0;
+  for (const f of lista) {
+    if (Date.now() > hastaCuando) break;
+    probadas++;
+    const clave = claveFoto(f.url);
+    let r = copiadas.has(clave) ? { yaEsta: true } : await bajar(f.url);
+    let origen = f.url;
+    let pausa = false;
+    if (!r.bytes && !r.yaEsta) {
+      await sleep(PAUSA_ARCHIVO_INTERNET);
+      const w = await bajar(`https://web.archive.org/web/2024id_/${f.url}`);
+      if (w.error === 'HTTP 429') pausa = true;
+      if (w.bytes) { r = w; origen = `web.archive.org: ${f.url}`; }
+      else r = { error: `${r.error} / Archivo de Internet: ${w.error}`, definitivo: r.definitivo && w.definitivo };
+    }
+    try {
+      if (r.bytes) {
+        await destino.subirFoto(clave, r.bytes, r.tipo);
+        copiadas.set(clave, origen);
+      }
+      if (r.bytes || r.yaEsta) {
+        const img = `<img src="/archivo/${clave}" alt="" loading="lazy" />`;
+        await destino.consulta([
+          `INSERT OR IGNORE INTO fotos (clave, original) VALUES (${lit(clave)}, ${lit(origen)});`,
+          f.tipo === 'principal'
+            ? `UPDATE notas SET foto = ${lit(clave)} WHERE id = ${f.nota_id} AND foto IS NULL;`
+            : `UPDATE notas SET cuerpo = replace(cuerpo, ${lit(marcaFoto(f.url))}, ${lit(img)}) WHERE id = ${f.nota_id};`,
+          `UPDATE fotos_faltantes SET estado = 'recuperada', error = NULL WHERE url = ${lit(f.url)} AND nota_id = ${f.nota_id} AND tipo = ${lit(f.tipo)};`,
+        ].join('\n'));
+        recuperadas++;
+      } else {
+        // Sin copia en ningún lado después de varios intentos: se da por perdida
+        const perdida = r.definitivo || f.intentos + 1 >= MAX_INTENTOS;
+        if (perdida) perdidas++;
+        await destino.consulta(`UPDATE fotos_faltantes SET intentos = intentos + 1, error = ${lit(String(r.error).slice(0, 300))}${perdida ? ", estado = 'perdida'" : ''}
+          WHERE url = ${lit(f.url)} AND nota_id = ${f.nota_id} AND tipo = ${lit(f.tipo)};`);
+      }
+    } catch (e) {
+      console.log(`  No se pudo guardar la foto recuperada ${f.url}: ${e.message}`);
+    }
+    if (pausa) {
+      console.log('  El Archivo de Internet pidió esperar: se sigue en la próxima corrida.');
+      break;
+    }
+  }
+  return { probadas, recuperadas, perdidas };
 }
 
 // ---------- programa ----------
@@ -351,16 +417,13 @@ async function main() {
     console.log(`Notas ${repasar[1]} a ${repasar[2]} marcadas para repasar sus fotos.`);
   }
 
-  // 1) Primero, las notas con fotos que fallaron en corridas anteriores (cortes, servidores caídos)
-  let recuperadas = 0;
+  // 1) Primero, las notas marcadas para volver a procesar (sus fotos faltantes pasan a la lista aparte)
   if (!tramoFijo) {
-    const pend = await destino.consulta(`SELECT id FROM pendientes WHERE intentos < ${MAX_INTENTOS} ORDER BY id LIMIT 1500`);
-    if (pend.length) console.log(`Reintentando fotos de ${pend.length} notas anteriores.`);
+    const pend = await destino.consulta(`SELECT id FROM pendientes ORDER BY id LIMIT 1500`);
+    if (pend.length) console.log(`Volviendo a procesar ${pend.length} notas anteriores.`);
     for (const { id } of pend) {
       if (!quedaTiempo()) break;
-      const antes = lote.length;
       await procesar(id);
-      if (lote.length > antes && !lote.at(-1).fallas.length) recuperadas++;
       if (lote.length >= POR_LOTE) await cerrarLote(false);
     }
     await cerrarLote(false);
@@ -384,10 +447,14 @@ async function main() {
     await cerrarLote(false);
   }
 
+  // 4) Fotos faltantes, despacio, con el tiempo que queda
+  const fotos = await recuperarFotos(destino, copiadas, fin);
+
   const total = (await destino.consulta('SELECT COUNT(*) AS n FROM notas'))[0]?.n;
+  const estados = Object.fromEntries((await destino.consulta('SELECT estado, COUNT(*) AS n FROM fotos_faltantes GROUP BY estado')).map((r) => [r.estado, r.n]));
   console.log(`\nListo: ${guardadas} notas guardadas en esta corrida, ${vacias} números sin nota, ${copiadas.size} fotos copiadas en total.`);
-  const sinFoto = (await destino.consulta(`SELECT COUNT(*) AS n FROM pendientes WHERE intentos < ${MAX_INTENTOS}`))[0]?.n;
-  console.log(`Fotos: ${recuperadas} notas repasadas quedaron completas; ${sinFoto} notas con fotos para reintentar más adelante.`);
+  console.log(`Fotos faltantes: ${fotos.recuperadas} recuperadas en esta corrida (de ${fotos.probadas} probadas).`);
+  console.log(`  En total: ${estados.recuperada ?? 0} recuperadas, ${estados.pendiente ?? 0} por intentar, ${estados.perdida ?? 0} sin copia en ningún lado.`);
   console.log(`Archivo: ${total} notas. Copiado hasta la nota ${hecho} de ${ultimo}${hecho >= ultimo ? ' (completo)' : ''}.`);
   if (avisos.length) console.log(`Avisos (${avisos.length}):\n  ${avisos.slice(0, 30).join('\n  ')}`);
 }
