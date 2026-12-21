@@ -86,7 +86,7 @@ export const Notas: CollectionConfig = {
           if (!siblingData?.cuerpo) return ''
           // Las fotos del texto llegan como número: se buscan para poder mostrarlas.
           const cuerpo = await completarFotos(siblingData.cuerpo, (coleccion, id) =>
-            req.payload.findByID({ collection: coleccion as 'media', id, depth: 0, req, overrideAccess: true }))
+            req.payload.findByID({ collection: coleccion as 'media', id, depth: 0, req, overrideAccess: true }), siblingData.titulo ?? '')
           return convertLexicalToHTML({
             data: cuerpo as typeof siblingData.cuerpo,
             disableContainer: true,

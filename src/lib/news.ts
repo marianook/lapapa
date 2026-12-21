@@ -64,7 +64,7 @@ function fromPanel(n: PanelNota): Article {
     byline: { name: n.firmaPublica?.nombre ?? 'Redacción La Papa', role: n.firmaPublica?.cargo || 'Redacción' },
     date: n.fechaPublicacion ?? n.createdAt,
     image: foto?.url
-      ? { src: absoluta(foto.sizes?.grande?.url ?? foto.sizes?.tarjeta?.url ?? foto.url), alt: foto.alt ?? n.titulo, caption: n.epigrafe || undefined, credit: foto.credito || undefined }
+      ? { src: absoluta(foto.sizes?.grande?.url ?? foto.sizes?.tarjeta?.url ?? foto.url), alt: foto.alt || n.titulo, caption: n.epigrafe || undefined, credit: foto.credito || undefined }
       : { alt: n.titulo, caption: n.epigrafe || undefined },
     // Las fotos del texto vienen con dirección del panel (/api/media/...): se completan.
     body: n.cuerpoHtml ? [n.cuerpoHtml.replace(/(src|href)="\/api\//g, `$1="${PANEL_URL}/api/`)] : [],

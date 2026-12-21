@@ -11,7 +11,15 @@ export const Media: CollectionConfig = {
     delete: ({ req }) => req.user?.rol === 'admin' || req.user?.rol === 'editor',
   },
   fields: [
-    { name: 'alt', type: 'text', required: true, label: 'Descripción de la foto', admin: { description: 'Qué se ve en la foto. Lo leen Google y las personas con lectores de pantalla.' } },
+    {
+      name: 'alt',
+      type: 'text',
+      label: 'Descripción de la foto (opcional)',
+      admin: { description: 'Qué se ve en la foto. Si queda vacía, se usa el título de la nota.' },
+      // En la base la columna sigue sin admitir vacíos (cambiarla obliga a rehacer la tabla de
+      // fotos, y en D1 eso puede borrar las fotos de las notas): si no se escribe nada, se guarda "".
+      hooks: { beforeChange: [({ value }) => value ?? ''] },
+    },
     { name: 'credito', type: 'text', label: 'Crédito', admin: { description: 'Ej.: Foto: Prensa Gobierno de Tucumán' } },
   ],
   upload: {
