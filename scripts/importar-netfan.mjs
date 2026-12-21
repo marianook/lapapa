@@ -20,7 +20,7 @@ const OUT = new URL('../src/data/netfan.json', import.meta.url);
 const args = process.argv.slice(2);
 const MAX = Number(args[args.indexOf('--max') + 1]) || 100;
 const PAUSE_MS = 1000;
-export const UA = 'LaPapa-Importador/1.0 (rediseño autorizado del sitio)';
+export const UA = 'LaPapa-Importador/1.0 (rediseno autorizado del sitio)';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

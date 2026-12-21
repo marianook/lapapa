@@ -7,16 +7,19 @@
  *   - /archivo/fotos/…  fotos de esas notas, desde R2
  *   - /api/buscar       buscador (todas las notas)
  *   - /api/anteriores   «Ver más» de la portada
+ *   - /api/archivo      avance de la copia del archivo y de las fotos
+ * Además, cada minuto recupera fotos faltantes del archivo (worker/fotos.ts).
  *   - direcciones viejas de lapapa.com.ar (principal.php, /noticias/…)
  */
 import { renderNota, type NotaCompleta } from './plantilla';
+import { recuperarFotos, type EnvFotos } from './fotos';
 import { normalizar, nombreDeSeccion } from '../src/lib/secciones.mjs';
 import type { NotaResumen } from '../src/lib/modelo';
 
 interface Env {
   ASSETS: { fetch(req: Request | string): Promise<Response> };
-  ARCHIVO: D1;
-  FOTOS: R2;
+  ARCHIVO: D1 & EnvFotos['ARCHIVO'];
+  FOTOS: R2 & EnvFotos['FOTOS'];
 }
 interface D1 { prepare(sql: string): { bind(...v: unknown[]): { all<T>(): Promise<{ results: T[] }>; first<T>(): Promise<T | null> } } }
 interface R2 { get(key: string): Promise<{ body: ReadableStream; httpEtag: string; writeHttpMetadata(h: Headers): void } | null> }
@@ -139,6 +142,24 @@ async function anteriores(env: Env, url: URL): Promise<Response> {
   return json({ resultados: results.map(resumen) }, 60 * MINUTO);
 }
 
+// ---------- avance del archivo ----------
+
+async function estado(env: Env): Promise<Response> {
+  const uno = <T>(sql: string) => env.ARCHIVO.prepare(sql).bind().first<T>();
+  const [notas, hasta, ultima, fotos] = await Promise.all([
+    uno<{ n: number }>('SELECT COUNT(*) AS n FROM notas'),
+    uno<{ valor: string }>(`SELECT valor FROM progreso WHERE clave = 'ultimo_id'`),
+    uno<{ fecha: string }>('SELECT MIN(fecha) AS fecha FROM notas'),
+    env.ARCHIVO.prepare('SELECT estado, COUNT(*) AS n FROM fotos_faltantes GROUP BY estado').bind().all<{ estado: string; n: number }>(),
+  ]);
+  return json({
+    notas: notas?.n ?? 0,
+    copiadoHastaLaNota: Number(hasta?.valor ?? 0),
+    notaMasVieja: ultima?.fecha ?? null,
+    fotosFaltantes: Object.fromEntries(fotos.results.map((r) => [r.estado, r.n])),
+  }, 60);
+}
+
 // ---------- direcciones viejas de lapapa.com.ar ----------
 
 function direccionVieja(url: URL): string | null {
@@ -161,6 +182,7 @@ export default {
       if (ruta.startsWith('/archivo/fotos/')) return await conCache(req, ctx, () => foto(env, ruta.slice('/archivo/'.length)));
       if (ruta === '/api/buscar') return await conCache(req, ctx, () => buscar(env, url));
       if (ruta === '/api/anteriores') return await conCache(req, ctx, () => anteriores(env, url));
+      if (ruta === '/api/archivo') return await estado(env);
       const vieja = direccionVieja(url);
       if (vieja) return Response.redirect(url.origin + vieja, 301);
     } catch (e) {
@@ -168,5 +190,10 @@ export default {
       return new Response('Hubo un problema. Probá de nuevo en un momento.', { status: 503 });
     }
     return noEncontrada(env, url.origin);
+  },
+
+  // Cada minuto: algunas fotos faltantes del archivo
+  async scheduled(_evento: unknown, env: Env, ctx: Ctx): Promise<void> {
+    ctx.waitUntil(recuperarFotos(env).catch((e) => console.error('Recuperación de fotos:', e)));
   },
 };

@@ -29,6 +29,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { BASE, UA, get, parseNota, strip } from './importar-netfan.mjs';
 import { seccionDeNota } from '../src/lib/secciones.mjs';
+import { bajar, claveFoto, enArchivoDeInternet, marcaFoto } from '../src/lib/fotos-archivo.mjs';
 
 const args = process.argv.slice(2);
 const opcion = (nombre, porDefecto) => {
@@ -43,13 +44,11 @@ const POR_LOTE = 20; // notas que se guardan juntas en la base
 const REVISAR_ULTIMAS = 150; // números recientes que se vuelven a mirar en cada corrida
 const MAX_INTENTOS = 6; // veces que se intenta recuperar una foto antes de darla por perdida
 const PAUSA_ARCHIVO_INTERNET = 5000; // ms entre pedidos a web.archive.org (limita los pedidos por minuto)
-const MINUTOS_FOTOS = 10; // minutos de cada corrida reservados para recuperar fotos
 const BUCKET = process.env.ARCHIVO_BUCKET || 'lapapa-archivo';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fin = Date.now() + MINUTOS * 60_000;
-// La copia de notas deja libres los últimos minutos para recuperar fotos faltantes
-const quedaTiempo = () => Date.now() < fin - Math.min(MINUTOS_FOTOS, MINUTOS / 3) * 60_000;
+const quedaTiempo = () => Date.now() < fin;
 
 // ---------- base de datos ----------
 
@@ -172,51 +171,6 @@ async function destinoLocal(carpeta) {
 // ---------- fotos ----------
 
 /**
- * Clave en R2 para una foto: «fotos/01-2026/resize_123.png» si es de lapapa.com.ar,
- * «fotos/ext/sitio.com/ruta.jpg» si es de otro sitio (muchas ya no existen, como Télam).
- */
-function claveFoto(url) {
-  try {
-    const u = new URL(url);
-    if (!/^https?:$/.test(u.protocol)) return null;
-    const ruta = decodeURIComponent(u.pathname).replace(/^\/+/, '').replace(/[^\w./-]+/g, '_');
-    if (!ruta) return null;
-    if (/(^|\.)lapapa\.com\.ar$/i.test(u.hostname)) return `fotos/${ruta}`;
-    return `fotos/ext/${u.hostname.toLowerCase()}/${ruta}${u.search ? '_' + u.search.slice(1).replace(/[^\w-]+/g, '_').slice(0, 40) : ''}`;
-  } catch {
-    return null;
-  }
-}
-
-function tipoPorContenido(b) {
-  const hex = (n) => [...b.slice(0, n)].map((x) => x.toString(16).padStart(2, '0')).join('');
-  if (hex(3) === 'ffd8ff') return 'image/jpeg';
-  if (hex(4) === '89504e47') return 'image/png';
-  if (hex(4) === '47494638') return 'image/gif';
-  if (hex(4) === '52494646' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'image/webp';
-  return null;
-}
-
-/** Baja una imagen. Devuelve { bytes, tipo } o { error, definitivo } (definitivo: no tiene sentido reintentar). */
-async function bajar(url) {
-  try {
-    const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
-    if (!res.ok) return { error: `HTTP ${res.status}`, definitivo: [400, 401, 403, 404, 410].includes(res.status) };
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    // Algunas fotos vienen con extensión rara (.peg) y sin tipo de imagen: se mira el contenido
-    const tipo = /^image\//.test(res.headers.get('content-type') ?? '') ? res.headers.get('content-type') : tipoPorContenido(bytes);
-    if (!tipo) return { error: 'no es una imagen', definitivo: true };
-    return { bytes, tipo };
-  } catch (e) {
-    // Dominio que ya no existe (como telam.com.ar): no tiene sentido reintentar
-    return { error: e.cause?.code ?? e.message, definitivo: e.cause?.code === 'ENOTFOUND' };
-  }
-}
-
-/** Marca invisible en el cuerpo de una nota donde va una foto que todavía no se pudo copiar. */
-const marcaFoto = (url) => `<!--foto-pendiente:${encodeURIComponent(url).replace(/-/g, '%2D')}-->`;
-
-/**
  * Copia una foto a R2 directo desde su sitio. Devuelve la clave en R2, o null
  * si no se pudo (la foto queda en la lista de faltantes y se recupera aparte,
  * ver recuperarFotos).
@@ -322,7 +276,7 @@ async function recuperarFotos(destino, copiadas, hastaCuando) {
     let pausa = false;
     if (!r.bytes && !r.yaEsta) {
       await sleep(PAUSA_ARCHIVO_INTERNET);
-      const w = await bajar(`https://web.archive.org/web/2024id_/${f.url}`);
+      const w = await bajar(enArchivoDeInternet(f.url));
       if (w.error === 'HTTP 429') pausa = true;
       if (w.bytes) { r = w; origen = `web.archive.org: ${f.url}`; }
       else r = { error: `${r.error} / Archivo de Internet: ${w.error}`, definitivo: r.definitivo && w.definitivo };
@@ -447,7 +401,7 @@ async function main() {
     await cerrarLote(false);
   }
 
-  // 4) Fotos faltantes, despacio, con el tiempo que queda
+  // 4) Fotos faltantes, con el tiempo que sobre (el worker del sitio también las recupera, cada minuto)
   const fotos = await recuperarFotos(destino, copiadas, fin);
 
   const total = (await destino.consulta('SELECT COUNT(*) AS n FROM notas'))[0]?.n;
