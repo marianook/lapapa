@@ -13,6 +13,7 @@
  *   node scripts/archivo.mjs                    # sigue la copia (hasta 50 minutos)
  *   node scripts/archivo.mjs --minutos 10       # corrida más corta
  *   node scripts/archivo.mjs --desde 23000 --hasta 23050   # volver a copiar un tramo
+ *   node scripts/archivo.mjs --repasar 1-995    # volver a intentar las fotos de notas ya copiadas
  *   node scripts/archivo.mjs --local carpeta    # prueba: guarda en una base SQLite y una carpeta
  *
  * Las notas con alguna foto que no se pudo copiar quedan anotadas en «pendientes»
@@ -342,10 +343,18 @@ async function main() {
     }
   }
 
+  // Marcar un tramo ya copiado para repasarlo (por ejemplo, para recuperar fotos)
+  const repasar = /^(\d+)-(\d+)$/.exec(opcion('repasar', '') ?? '');
+  if (repasar) {
+    await destino.consulta(`INSERT INTO pendientes (id, intentos, error) SELECT id, 0, 'repaso' FROM notas WHERE id BETWEEN ${Number(repasar[1])} AND ${Number(repasar[2])}
+      ON CONFLICT (id) DO UPDATE SET intentos = 0`);
+    console.log(`Notas ${repasar[1]} a ${repasar[2]} marcadas para repasar sus fotos.`);
+  }
+
   // 1) Primero, las notas con fotos que fallaron en corridas anteriores (cortes, servidores caídos)
   let recuperadas = 0;
   if (!tramoFijo) {
-    const pend = await destino.consulta(`SELECT id FROM pendientes WHERE intentos < ${MAX_INTENTOS} ORDER BY id LIMIT 300`);
+    const pend = await destino.consulta(`SELECT id FROM pendientes WHERE intentos < ${MAX_INTENTOS} ORDER BY id LIMIT 1500`);
     if (pend.length) console.log(`Reintentando fotos de ${pend.length} notas anteriores.`);
     for (const { id } of pend) {
       if (!quedaTiempo()) break;
@@ -378,7 +387,7 @@ async function main() {
   const total = (await destino.consulta('SELECT COUNT(*) AS n FROM notas'))[0]?.n;
   console.log(`\nListo: ${guardadas} notas guardadas en esta corrida, ${vacias} números sin nota, ${copiadas.size} fotos copiadas en total.`);
   const sinFoto = (await destino.consulta(`SELECT COUNT(*) AS n FROM pendientes WHERE intentos < ${MAX_INTENTOS}`))[0]?.n;
-  console.log(`Fotos: ${recuperadas} notas recuperadas en esta corrida; ${sinFoto} notas con fotos para reintentar más adelante.`);
+  console.log(`Fotos: ${recuperadas} notas repasadas quedaron completas; ${sinFoto} notas con fotos para reintentar más adelante.`);
   console.log(`Archivo: ${total} notas. Copiado hasta la nota ${hecho} de ${ultimo}${hecho >= ultimo ? ' (completo)' : ''}.`);
   if (avisos.length) console.log(`Avisos (${avisos.length}):\n  ${avisos.slice(0, 30).join('\n  ')}`);
 }

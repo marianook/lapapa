@@ -23,6 +23,9 @@ on:
       hasta:
         description: (Opcional) Volver a copiar hasta este número de nota
         default: ''
+      repasar:
+        description: (Opcional) Tramo de notas ya copiadas para reintentar sus fotos, por ejemplo 1-995
+        default: ''
 
 permissions:
   contents: read
@@ -53,10 +56,12 @@ jobs:
           MINUTOS: ${{ inputs.minutos || '50' }}
           DESDE: ${{ inputs.desde }}
           HASTA: ${{ inputs.hasta }}
+          REPASAR: ${{ inputs.repasar }}
         run: |
           ARGS="--minutos ${MINUTOS}"
           if [ -n "$DESDE" ]; then ARGS="$ARGS --desde $DESDE"; fi
           if [ -n "$HASTA" ]; then ARGS="$ARGS --hasta $HASTA"; fi
+          if [ -n "$REPASAR" ]; then ARGS="$ARGS --repasar $REPASAR"; fi
           node scripts/archivo.mjs $ARGS
 
       - name: Falta configurar
