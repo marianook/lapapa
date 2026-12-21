@@ -119,7 +119,7 @@ export const Notas: CollectionConfig = {
       admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' } },
     },
     { name: 'destacada', type: 'checkbox', label: 'Destacar en portada', admin: { position: 'sidebar' } },
-    { name: 'ultimoMomento', type: 'checkbox', label: 'Último momento', admin: { position: 'sidebar', description: 'Aparece en la cinta roja de arriba.' } },
+    { name: 'ultimoMomento', type: 'checkbox', label: 'Último momento', admin: { position: 'sidebar', description: 'Aparece en la cinta roja de arriba durante 2 horas desde la publicación. Después sale sola.' } },
     {
       name: 'autor',
       type: 'relationship',

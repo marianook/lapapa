@@ -70,6 +70,22 @@ const indexable = import.meta.env.PUBLIC_INDEXAR === 'true';
     <Avisos />
     <MarcarLugares />
 
+    <script is:inline>
+      // "Último momento" vence a las 2 horas aunque el sitio no se vuelva a armar:
+      // el navegador saca la etiqueta y la nota de la cinta cuando se cumple el plazo.
+      (function () {
+        function vencer() {
+          var ahora = Date.now();
+          document.querySelectorAll('[data-vence]').forEach(function (el) {
+            if (Number(el.getAttribute('data-vence')) <= ahora) el.remove();
+          });
+          var cinta = document.querySelector('[data-cinta]');
+          if (cinta && !cinta.querySelector('li')) cinta.remove();
+        }
+        vencer();
+        setInterval(vencer, 60000);
+      })();
+    </script>
     <script>
       // Precarga al tocar: en el celular no hay "pasar el mouse", así que la
       // nota empieza a cargar apenas el dedo toca el enlace.

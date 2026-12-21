@@ -222,8 +222,13 @@ export function getFeatured(): Article[] {
   return getAllArticles().filter((a) => a.featured && !a.opinion);
 }
 
+/** "Último momento" vence solo: a las 2 horas de publicada la nota sale de la cinta y pierde la etiqueta. */
+export const VENCE_ULTIMO_MOMENTO = 2 * 60 * 60 * 1000;
+export const venceUltimoMomento = (a: Pick<Article, 'date'>) => +new Date(a.date) + VENCE_ULTIMO_MOMENTO;
+export const esUltimoMomento = (a: Pick<Article, 'breaking' | 'date'>) => Boolean(a.breaking) && venceUltimoMomento(a) > Date.now();
+
 export function getBreaking(): Article[] {
-  return getAllArticles().filter((a) => a.breaking);
+  return getAllArticles().filter(esUltimoMomento);
 }
 
 export function getLatest(limit = 8, exclude: string[] = []): Article[] {

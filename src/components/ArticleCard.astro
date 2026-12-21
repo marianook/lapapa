@@ -1,6 +1,6 @@
 ---
 import type { Article } from '../lib/types';
-import { getCategory } from '../lib/news';
+import { getCategory, esUltimoMomento, venceUltimoMomento } from '../lib/news';
 import Media from './Media.astro';
 import TimeAgo from './TimeAgo.astro';
 
@@ -28,7 +28,7 @@ const ratio = variant === 'horizontal' || variant === 'compact' ? '4 / 3' : vari
   <a href={href} class="card-link">
     {hasImage && (
       <Media image={article.image} seed={article.slug} ratio={ratio} eager={eager} label={variant === 'hero' || variant === 'large' ? cat?.name : undefined} class="card-media">
-        {article.breaking && variant !== 'compact' && <span class="badge-live">Último momento</span>}
+        {esUltimoMomento(article) && variant !== 'compact' && <span class="badge-live" data-vence={venceUltimoMomento(article)}>Último momento</span>}
       </Media>
     )}
     <div class="card-body">
