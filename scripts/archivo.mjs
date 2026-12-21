@@ -12,8 +12,11 @@
  * Uso:
  *   node scripts/archivo.mjs                    # sigue la copia (hasta 50 minutos)
  *   node scripts/archivo.mjs --minutos 10       # corrida más corta
- *   node scripts/archivo.mjs --desde 23000 --hasta 23050   # un tramo puntual
+ *   node scripts/archivo.mjs --desde 23000 --hasta 23050   # volver a copiar un tramo
  *   node scripts/archivo.mjs --local carpeta    # prueba: guarda en una base SQLite y una carpeta
+ *
+ * Las notas con alguna foto que no se pudo copiar quedan anotadas en «pendientes»
+ * y se reintentan al principio de las corridas siguientes (hasta 5 veces).
  *
  * Para Cloudflare necesita estas variables (en GitHub van como «secrets»):
  *   CLOUDFLARE_API_TOKEN   permiso de edición de D1 y de R2
@@ -36,6 +39,7 @@ const PAUSA_NOTA = 700; // ms entre notas
 const PAUSA_FOTO = 150; // ms entre fotos
 const POR_LOTE = 20; // notas que se guardan juntas en la base
 const REVISAR_ULTIMAS = 150; // números recientes que se vuelven a mirar en cada corrida
+const MAX_INTENTOS = 5; // corridas (una por hora) en las que se reintenta una foto que falló
 const BUCKET = process.env.ARCHIVO_BUCKET || 'lapapa-archivo';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -74,6 +78,8 @@ export const ESQUEMA = [
   END`,
   `CREATE TABLE IF NOT EXISTS fotos (clave TEXT PRIMARY KEY, original TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS progreso (clave TEXT PRIMARY KEY, valor TEXT NOT NULL)`,
+  // Notas con alguna foto que no se pudo copiar: se vuelven a intentar en las corridas siguientes
+  `CREATE TABLE IF NOT EXISTS pendientes (id INTEGER PRIMARY KEY, intentos INTEGER NOT NULL DEFAULT 0, error TEXT)`,
 ];
 
 /** Valor como literal de SQLite (para mandar varias sentencias juntas). */
@@ -198,10 +204,11 @@ async function copiarFoto(destino, copiadas, url, avisos) {
 
 // ---------- una nota ----------
 
-async function prepararNota(destino, copiadas, id, avisos) {
+async function prepararNota(destino, copiadas, id, avisosGenerales) {
   const html = await get(`${BASE}/nota/${id}/x`);
   const n = html && parseNota(id, html);
   if (!n) return null;
+  const avisos = []; // fotos de esta nota que no se pudieron copiar
 
   // Fotos: se copian a R2; las que ya no existen se sacan (no quedan rotas)
   const foto = n.image?.src ? await copiarFoto(destino, copiadas, n.image.src.replace(/&amp;/g, '&'), avisos) : null;
@@ -227,6 +234,7 @@ async function prepararNota(destino, copiadas, id, avisos) {
     cuerpo,
     etiquetas: n.tags.join(', '),
     texto: strip(cuerpo).slice(0, 20000),
+    fallas: (avisosGenerales.push(...avisos), avisos),
   };
 }
 
@@ -240,6 +248,11 @@ async function guardar(destino, notas, copiadas, nuevasFotos) {
       `INSERT INTO notas (${COLS.join(', ')}, importada) VALUES (${COLS.map((c) => lit(n[c])).join(', ')}, ${lit(ahora)})
        ON CONFLICT (id) DO UPDATE SET ${COLS.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ')}, importada = excluded.importada;`),
     ...nuevasFotos.map((c) => `INSERT OR IGNORE INTO fotos (clave, original) VALUES (${lit(c)}, ${lit(copiadas.get(c))});`),
+    ...notas.map((n) =>
+      n.fallas.length
+        ? `INSERT INTO pendientes (id, intentos, error) VALUES (${n.id}, 1, ${lit(n.fallas.join(' | ').slice(0, 500))})
+           ON CONFLICT (id) DO UPDATE SET intentos = pendientes.intentos + 1, error = excluded.error;`
+        : `DELETE FROM pendientes WHERE id = ${n.id};`),
   ].join('\n');
   await destino.consulta(sql);
 }
@@ -293,7 +306,22 @@ async function main() {
     }
   }
 
-  // 1) La copia principal, de la más vieja a la más nueva
+  // 1) Primero, las notas con fotos que fallaron en corridas anteriores (cortes, servidores caídos)
+  let recuperadas = 0;
+  if (!tramoFijo) {
+    const pend = await destino.consulta(`SELECT id FROM pendientes WHERE intentos < ${MAX_INTENTOS} ORDER BY id LIMIT 300`);
+    if (pend.length) console.log(`Reintentando fotos de ${pend.length} notas anteriores.`);
+    for (const { id } of pend) {
+      if (!quedaTiempo()) break;
+      const antes = lote.length;
+      await procesar(id);
+      if (lote.length > antes && !lote.at(-1).fallas.length) recuperadas++;
+      if (lote.length >= POR_LOTE) await cerrarLote(false);
+    }
+    await cerrarLote(false);
+  }
+
+  // 2) La copia principal, de la más vieja a la más nueva
   for (let id = desde; id <= hasta && quedaTiempo(); id++) {
     if (!(await procesar(id))) break; // si lapapa.com.ar no responde, se sigue en la próxima corrida
     hecho = id;
@@ -301,7 +329,7 @@ async function main() {
   }
   await cerrarLote(true);
 
-  // 2) Las últimas notas: se publican con números que a veces quedaron libres
+  // 3) Las últimas notas: se publican con números que a veces quedaron libres
   if (!tramoFijo && hecho >= ultimo && quedaTiempo()) {
     const ids = (await destino.consulta(`SELECT id FROM notas WHERE id > ${ultimo - REVISAR_ULTIMAS}`)).map((r) => r.id);
     const tengo = new Set(ids);
@@ -313,6 +341,8 @@ async function main() {
 
   const total = (await destino.consulta('SELECT COUNT(*) AS n FROM notas'))[0]?.n;
   console.log(`\nListo: ${guardadas} notas guardadas en esta corrida, ${vacias} números sin nota, ${copiadas.size} fotos copiadas en total.`);
+  const sinFoto = (await destino.consulta(`SELECT COUNT(*) AS n FROM pendientes WHERE intentos < ${MAX_INTENTOS}`))[0]?.n;
+  console.log(`Fotos: ${recuperadas} notas recuperadas en esta corrida; ${sinFoto} notas con fotos para reintentar más adelante.`);
   console.log(`Archivo: ${total} notas. Copiado hasta la nota ${hecho} de ${ultimo}${hecho >= ultimo ? ' (completo)' : ''}.`);
   if (avisos.length) console.log(`Avisos (${avisos.length}):\n  ${avisos.slice(0, 30).join('\n  ')}`);
 }

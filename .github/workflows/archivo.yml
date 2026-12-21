@@ -17,6 +17,12 @@ on:
       minutos:
         description: Minutos de copia en esta corrida
         default: '50'
+      desde:
+        description: (Opcional) Volver a copiar desde este número de nota
+        default: ''
+      hasta:
+        description: (Opcional) Volver a copiar hasta este número de nota
+        default: ''
 
 permissions:
   contents: read
@@ -43,7 +49,15 @@ jobs:
 
       - name: Copiar notas al archivo
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        run: node scripts/archivo.mjs --minutos ${{ inputs.minutos || '50' }}
+        env:
+          MINUTOS: ${{ inputs.minutos || '50' }}
+          DESDE: ${{ inputs.desde }}
+          HASTA: ${{ inputs.hasta }}
+        run: |
+          ARGS="--minutos ${MINUTOS}"
+          if [ -n "$DESDE" ]; then ARGS="$ARGS --desde $DESDE"; fi
+          if [ -n "$HASTA" ]; then ARGS="$ARGS --hasta $HASTA"; fi
+          node scripts/archivo.mjs $ARGS
 
       - name: Falta configurar
         if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
