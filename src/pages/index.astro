@@ -25,11 +25,13 @@ function take(slug: string, n: number) {
   return list;
 }
 const secs = getSectionsWithArticles(2).filter((c) => c.slug !== 'opinion');
-// En el 2.º, el 3.º y el 4.º bloque, el tercer lugar es un aviso «entre las notas» (como en el sitio anterior)
+// En el 2.º y el 4.º bloque, el tercer lugar es un aviso «entre las notas» (como en el sitio anterior);
+// en el 3.º, el lugar 7, del mismo tamaño pero solo de la portada, para un aviso con lugar propio
 // (solo si hay avisos cargados para ese lugar; si no, va una nota más)
-const conAviso = (i: number) => (i === 1 || i === 2 || i === 3) && hayAvisos('feed');
+const lugarAviso = (i: number) => (i === 1 || i === 3) && hayAvisos('feed') ? 'feed' : i === 2 && hayAvisos('portada') ? 'portada' : null;
+const conAviso = (i: number) => lugarAviso(i) !== null;
 const blocks = secs
-  .map((c, i) => ({ cat: c, aviso: conAviso(i), items: take(c.slug, i === 0 ? 4 : conAviso(i) ? 2 : 3) }))
+  .map((c, i) => ({ cat: c, aviso: lugarAviso(i), items: take(c.slug, i === 0 ? 4 : conAviso(i) ? 2 : 3) }))
   .filter((b) => b.items.length > 0);
 const [lead, side1, side2, wide, duoA, duoB, ...rest] = blocks;
 const opinion = getOpinion(3);
@@ -101,7 +103,7 @@ const jsonLd = {
           <SectionHead title={b.cat.name} href={`/seccion/${b.cat.slug}`} id={`s-${b.cat.slug}`} />
           <div class="cols-3">
             {b.items.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
-            {b.aviso && <AdSpace format="feed" />}
+            {b.aviso && <AdSpace format={b.aviso} />}
           </div>
         </section>
       ))}
@@ -129,7 +131,7 @@ const jsonLd = {
       <SectionHead title={b.cat.name} href={`/seccion/${b.cat.slug}`} id={`s-${b.cat.slug}`} />
       <div class="cols-3">
         {b.items.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
-        {b.aviso && <AdSpace format="feed" />}
+        {b.aviso && <AdSpace format={b.aviso} />}
       </div>
     </section>
   ))}
