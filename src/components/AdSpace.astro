@@ -54,6 +54,8 @@ const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320�
   /* Avisos de columna: no más anchos que su medida original */
   .esp--vertical, .esp--feed { width: 100%; max-width: 340px; margin-inline: auto; }
   .esp--banner { min-height: 100px; }
+  /* El banner de portada ocupa todo el ancho de la página (no solo su medida original, 970 px) */
+  .esp--banner.is-lleno { justify-items: stretch; }
   .esp--caja { min-height: 250px; }
   .esp--nota { min-height: 250px; }
   .esp--nota-arriba { min-height: 100px; }
