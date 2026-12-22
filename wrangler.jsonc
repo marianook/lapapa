@@ -10,6 +10,9 @@
   "name": "lapapa-noticias",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
+  // El worker trae las imágenes de las publicidades del panel (otro worker en workers.dev):
+  // sin esto, Cloudflare no deja que un worker le pida a otro de la misma cuenta por internet
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
