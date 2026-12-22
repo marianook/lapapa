@@ -15,8 +15,23 @@ export interface EnvFotos {
 
 const POR_VEZ = 3;
 const PAUSA = 5000; // ms entre pedidos al Archivo de Internet
-const MAX_INTENTOS = 6;
+const MAX_INTENTOS = 10;
 const ESPERA_MIN = 30;
+/** Entre intento e intento se espera cada vez más: 30 min, 1 h, 2 h... hasta 1 día. */
+const esperaTrasFallo = (intentos: number) => Math.min(24 * 60, 30 * 2 ** intentos) * 60_000;
+
+/**
+ * Una sola vez: agrega la columna «proximo» (cuándo volver a probar) y le da otra
+ * oportunidad a las fotos que se dieron por perdidas solo por acumular intentos
+ * seguidos (por ejemplo, durante una caída del Archivo de Internet).
+ */
+async function prepararTabla(db: EnvFotos['ARCHIVO']) {
+  const hecho = await db.prepare(`SELECT valor FROM progreso WHERE clave = 'fotos_faltantes_v2'`).first();
+  if (hecho) return;
+  try { await db.prepare('ALTER TABLE fotos_faltantes ADD COLUMN proximo INTEGER NOT NULL DEFAULT 0').run(); } catch { /* ya existe */ }
+  await db.prepare(`UPDATE fotos_faltantes SET estado = 'pendiente', intentos = 0, proximo = 0 WHERE estado = 'perdida' AND intentos >= 6`).run();
+  await db.prepare(`INSERT INTO progreso (clave, valor) VALUES ('fotos_faltantes_v2', '1') ON CONFLICT (clave) DO NOTHING`).run();
+}
 
 interface Faltante { url: string; nota_id: number; tipo: string; intentos: number }
 
@@ -24,12 +39,13 @@ const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function recuperarFotos(env: EnvFotos): Promise<void> {
   const db = env.ARCHIVO;
+  await prepararTabla(db);
   const espera = await db.prepare(`SELECT valor FROM progreso WHERE clave = 'archivo_internet_espera'`).first<{ valor: string }>();
   const pausado = espera && Date.now() < Number(espera.valor);
 
   const { results } = await db.prepare(
-    `SELECT url, nota_id, tipo, intentos FROM fotos_faltantes WHERE estado = 'pendiente' ORDER BY intentos, nota_id LIMIT ?`,
-  ).bind(POR_VEZ).all<Faltante>();
+    `SELECT url, nota_id, tipo, intentos FROM fotos_faltantes WHERE estado = 'pendiente' AND proximo <= ? ORDER BY intentos, nota_id LIMIT ?`,
+  ).bind(Date.now(), POR_VEZ).all<Faltante>();
 
   for (const f of results) {
     const clave = claveFoto(f.url);
@@ -65,8 +81,8 @@ export async function recuperarFotos(env: EnvFotos): Promise<void> {
       ]);
     } else {
       const perdida = r.definitivo || f.intentos + 1 >= MAX_INTENTOS;
-      await db.prepare(`UPDATE fotos_faltantes SET intentos = intentos + 1, error = ?${perdida ? ", estado = 'perdida'" : ''} ${filtro}`)
-        .bind(String(r.error).slice(0, 300), f.url, f.nota_id, f.tipo).run();
+      await db.prepare(`UPDATE fotos_faltantes SET intentos = intentos + 1, proximo = ?, error = ?${perdida ? ", estado = 'perdida'" : ''} ${filtro}`)
+        .bind(Date.now() + esperaTrasFallo(f.intentos), String(r.error).slice(0, 300), f.url, f.nota_id, f.tipo).run();
     }
   }
 }

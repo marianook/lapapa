@@ -401,8 +401,10 @@ async function main() {
     await cerrarLote(false);
   }
 
-  // 4) Fotos faltantes, con el tiempo que sobre (el worker del sitio también las recupera, cada minuto)
-  const fotos = await recuperarFotos(destino, copiadas, fin);
+  // 4) Fotos faltantes: las recupera el worker del sitio, cada minuto y con esperas
+  // crecientes entre intentos. Desde GitHub el Archivo de Internet responde peor,
+  // así que acá solo se recuperan si se pide (--fotos).
+  const fotos = args.includes('--fotos') ? await recuperarFotos(destino, copiadas, fin) : { recuperadas: 0, probadas: 0 };
 
   const total = (await destino.consulta('SELECT COUNT(*) AS n FROM notas'))[0]?.n;
   const estados = Object.fromEntries((await destino.consulta('SELECT estado, COUNT(*) AS n FROM fotos_faltantes GROUP BY estado')).map((r) => [r.estado, r.n]));
