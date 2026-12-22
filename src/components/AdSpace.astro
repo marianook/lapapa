@@ -11,7 +11,7 @@ interface Props {
   format?: 'banner' | 'caja' | 'vertical' | 'feed' | 'nota-arriba' | 'nota';
   class?: string;
 }
-import { hayAvisos, OCULTAR_LUGARES_VACIOS } from '../lib/news';
+import { MARCAR_LUGARES, hayAvisos, OCULTAR_LUGARES_VACIOS } from '../lib/news';
 const { format = 'banner', class: cls } = Astro.props;
 // Mismo número que en el mapa de publicidades del panel
 const NUM = { banner: 1, caja: 2, vertical: 3, feed: 4, 'nota-arriba': 5, nota: 6 } as const;
@@ -20,7 +20,7 @@ const NOMBRE = { banner: 'Banner de portada', caja: 'Lateral arriba', vertical: 
 const oculto = !hayAvisos(format);
 const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320×480 · 300×600', feed: '300×250 · 300×300', 'nota-arriba': '320×100 · 728×90', nota: '300×250 · 728×90' };
 ---
-<div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format} data-num={NUM[format]} data-nombre={NOMBRE[format]} data-ocultar-vacio={OCULTAR_LUGARES_VACIOS ? '' : undefined} hidden={oculto}>
+<div class:list={['esp', `esp--${format}`, { 'esp--previa': !OCULTAR_LUGARES_VACIOS || MARCAR_LUGARES }, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format} data-num={NUM[format]} data-nombre={NOMBRE[format]} data-ocultar-vacio={OCULTAR_LUGARES_VACIOS ? '' : undefined} hidden={oculto}>
   <slot>
     <span class="esp-label">Publicidad</span>
     <span class="esp-size">{sizes[format]}</span>
@@ -37,6 +37,12 @@ const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320�
   :global([data-theme='dark']) .esp { border-color: var(--border); }
   .esp-label { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
   .esp-size { font-size: .68rem; opacity: .75; }
+  /* En el sitio, mientras se carga el aviso, el espacio queda reservado y en blanco
+     (sin el texto «Publicidad» ni las medidas, que son solo para ver los lugares) */
+  .esp:not(.esp--previa) { border-color: transparent; }
+  .esp:not(.esp--previa) :is(.esp-label, .esp-size) { visibility: hidden; }
+  :global([data-lugares]) .esp { border-color: var(--gray-300); }
+  :global([data-lugares]) .esp :is(.esp-label, .esp-size) { visibility: visible; }
   /* Con aviso cargado: sin borde punteado, la imagen ocupa el espacio */
   .esp.is-lleno { display: block; align-content: start; min-height: 0; background: none; border: 0; padding: 0; }
   .esp :global(.esp-aviso) { position: relative; display: block; }

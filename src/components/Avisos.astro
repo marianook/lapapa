@@ -10,15 +10,16 @@ import { avisos } from '../lib/news';
 {avisos.length > 0 && (
   <>
     <script type="application/json" id="lp-avisos" set:html={JSON.stringify(avisos).replace(/</g, '\\u003c')} />
-    <script>
-      interface Aviso { id: string; ubicaciones: string[]; tipo: 'imagen' | 'codigo'; img?: string; imgCel?: string; alt: string; clic?: string; codigo?: string; desde?: string | null; hasta?: string | null; peso: number }
-      let lista: Aviso[] = [];
+    {/* Script común (no módulo): corre apenas se lee, sin esperar a los demás scripts de la página */}
+    <script is:inline>
+      (function () {
+      let lista = [];
       try { lista = JSON.parse(document.getElementById('lp-avisos')?.textContent || '[]'); } catch {}
       const ahora = Date.now();
       const vigentes = lista.filter((a) => (!a.desde || +new Date(a.desde) <= ahora) && (!a.hasta || +new Date(a.hasta) > ahora));
-      const usados = new Set<string>();
+      const usados = new Set();
 
-      function elegir(lugar: string): Aviso | undefined {
+      function elegir(lugar) {
         // No repetir el mismo aviso en dos espacios de una misma página, si hay alternativas
         let opciones = vigentes.filter((a) => a.ubicaciones.includes(lugar));
         const sinUsar = opciones.filter((a) => !usados.has(a.id));
@@ -29,7 +30,7 @@ import { avisos } from '../lib/news';
         return opciones[0];
       }
 
-      function codigo(el: HTMLElement, html: string) {
+      function codigo(el, html) {
         el.innerHTML = html;
         // Los <script> insertados como texto no se ejecutan: se vuelven a crear
         el.querySelectorAll('script').forEach((viejo) => {
@@ -40,8 +41,8 @@ import { avisos } from '../lib/news';
         });
       }
 
-      document.querySelectorAll<HTMLElement>('[data-esp]').forEach((esp) => {
-        const a = elegir(esp.dataset.esp!);
+      document.querySelectorAll('[data-esp]').forEach((esp) => {
+        const a = elegir(esp.dataset.esp);
         // Sin aviso vigente (vencido o todavía no empezó): el espacio no se muestra
         if (!a) { if (esp.hasAttribute('data-ocultar-vacio') && !document.documentElement.hasAttribute('data-lugares')) esp.hidden = true; return; }
         usados.add(a.id);
@@ -52,6 +53,7 @@ import { avisos } from '../lib/news';
           ? `<a class="esp-aviso" href="${a.clic}" target="_blank" rel="sponsored noopener">${img}</a>`
           : `<div class="esp-aviso">${img}</div>`;
       });
+      })();
     </script>
   </>
 )}
