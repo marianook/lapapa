@@ -47,7 +47,7 @@ import { avisos } from '../lib/news';
         usados.add(a.id);
         esp.classList.add('is-lleno');
         if (a.tipo === 'codigo' && a.codigo) { codigo(esp, a.codigo); return; }
-        const img = `<picture>${a.imgCel ? `<source media="(max-width: 599px)" srcset="${a.imgCel}">` : ''}<img src="${a.img}" alt="${a.alt.replace(/"/g, '&quot;')}" loading="lazy" decoding="async"></picture>`;
+        const img = `<picture>${a.imgCel ? `<source media="(max-width: 599px)" srcset="${a.imgCel}">` : ''}<img src="${a.img}" alt="${a.alt.replace(/"/g, '&quot;')}" decoding="async"></picture>`;
         esp.innerHTML = a.clic
           ? `<a class="esp-aviso" href="${a.clic}" target="_blank" rel="sponsored noopener">${img}</a>`
           : `<div class="esp-aviso">${img}</div>`;
