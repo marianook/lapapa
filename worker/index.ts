@@ -8,6 +8,8 @@
  *   - /api/buscar       buscador (todas las notas)
  *   - /api/anteriores   «Ver más» de la portada
  *   - /api/archivo      avance de la copia del archivo y de las fotos
+ *   - /i/… y /ir/…      imágenes y clics de las publicidades del panel, con una
+ *                       dirección neutra para que no las frenen los bloqueadores
  * Además, cada minuto recupera fotos faltantes del archivo (worker/fotos.ts).
  *   - direcciones viejas de lapapa.com.ar (principal.php, /noticias/…)
  */
@@ -160,6 +162,39 @@ async function estado(env: Env): Promise<Response> {
   }, 60);
 }
 
+// ---------- publicidades ----------
+
+/** Dirección del panel guardada en /i/… o /ir/… (base64url). Solo se aceptan las del panel. */
+function delPanel(codigo: string, ruta: RegExp): URL | null {
+  try {
+    const u = new URL(atob(codigo.replace(/-/g, '+').replace(/_/g, '/')));
+    const host = u.hostname;
+    const esPanel = host === 'lapapa-panel.lapapa-noticias.workers.dev' || host === 'lapapa.com.ar' || host.endsWith('.lapapa.com.ar');
+    return u.protocol === 'https:' && esPanel && ruta.test(u.pathname) ? u : null;
+  } catch {
+    return null;
+  }
+}
+
+async function imagenAviso(codigo: string): Promise<Response> {
+  const u = delPanel(codigo, /^\/api\/media\/file\/[^/]+$/);
+  if (!u) return new Response('No encontrada', { status: 404 });
+  const res = await fetch(u.toString());
+  if (!res.ok) return new Response('No encontrada', { status: 404 });
+  const headers = new Headers({ 'content-type': res.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': 'public, max-age=86400' });
+  return new Response(res.body, { headers });
+}
+
+async function clicAviso(codigo: string): Promise<Response> {
+  const u = delPanel(codigo, /^\/api\/publicidades\/\d+\/clic$/);
+  if (!u) return new Response('No encontrado', { status: 404 });
+  // El panel cuenta el clic y responde con la dirección del anunciante
+  const res = await fetch(u.toString(), { redirect: 'manual' });
+  const destino = res.headers.get('location');
+  if (!destino) return new Response('Aviso sin enlace', { status: 404 });
+  return new Response(null, { status: 302, headers: { location: destino, 'cache-control': 'no-store' } });
+}
+
 // ---------- direcciones viejas de lapapa.com.ar ----------
 
 function direccionVieja(url: URL): string | null {
@@ -183,6 +218,8 @@ export default {
       if (ruta === '/api/buscar') return await conCache(req, ctx, () => buscar(env, url));
       if (ruta === '/api/anteriores') return await conCache(req, ctx, () => anteriores(env, url));
       if (ruta === '/api/archivo') return await estado(env);
+      const aviso = /^\/(i|ir)\/([\w-]+)$/.exec(ruta);
+      if (aviso) return aviso[1] === 'i' ? await conCache(req, ctx, () => imagenAviso(aviso[2])) : await clicAviso(aviso[2]);
       const vieja = direccionVieja(url);
       if (vieja) return Response.redirect(url.origin + vieja, 301);
     } catch (e) {

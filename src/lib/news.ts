@@ -76,6 +76,13 @@ function fromPanel(n: PanelNota): Article {
 }
 
 // ---------- Publicidades del panel ----------
+/**
+ * Las imágenes y los clics de los avisos pasan por el propio sitio (/i/… y /ir/…,
+ * ver worker/index.ts) con una dirección neutra: los bloqueadores de anuncios
+ * (uBlock, AdBlock, Brave) frenan direcciones como «/300x250-…» o «/publicidades/…»
+ * y el aviso no se veía.
+ */
+const neutra = (prefijo: string, u?: string) => (u ? `/${prefijo}/${Buffer.from(u).toString('base64url')}` : undefined);
 export interface Aviso {
   id: string; ubicaciones: string[]; tipo: 'imagen' | 'codigo';
   img?: string; imgCel?: string; alt: string; clic?: string; codigo?: string;
@@ -95,10 +102,10 @@ export const avisos: Aviso[] =
       id: String(a.id),
       ubicaciones: a.ubicaciones ?? [],
       tipo: a.tipo === 'codigo' ? 'codigo' : 'imagen',
-      img: absoluta(a.imagen?.url),
-      imgCel: absoluta(a.imagenCelular?.url),
+      img: neutra('i', absoluta(a.imagen?.url)),
+      imgCel: neutra('i', absoluta(a.imagenCelular?.url)),
       alt: a.imagen?.alt || a.anunciante || a.nombre,
-      clic: a.enlace ? `${PANEL_URL}/api/publicidades/${a.id}/clic` : undefined,
+      clic: a.enlace ? neutra('ir', `${PANEL_URL}/api/publicidades/${a.id}/clic`) : undefined,
       codigo: a.tipo === 'codigo' ? a.codigo : undefined,
       desde: a.desde ?? null,
       hasta: a.hasta ?? null,
