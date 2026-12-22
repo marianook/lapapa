@@ -48,7 +48,7 @@ const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320�
   .esp :global(.esp-aviso) { position: relative; display: block; }
   .esp :global(.esp-aviso img) { display: block; width: 100%; height: auto; border-radius: var(--radius); }
   /* Muchos avisos vienen con un borde gris de 1 píxel dibujado en la imagen, que en modo claro
-     se ve como un marco oscuro: se recorta (Avisos.astro ajusta el recorte al tamaño de cada imagen) */
+     se ve como un marco oscuro: se recortan 2 píxeles de cada lado (con 1 quedaban restos en algunas pantallas) */
   .esp :global(.esp-aviso img) { clip-path: inset(2px round var(--radius)); }
   .esp--caja.is-lleno, .esp--nota.is-lleno, .esp--vertical.is-lleno, .esp--feed.is-lleno { text-align: center; }
   /* Avisos de columna: no más anchos que su medida original */

@@ -41,20 +41,6 @@ import { avisos } from '../lib/news';
         });
       }
 
-      // Muchos avisos traen un borde gris de 1 píxel dibujado en la imagen. Como la imagen se
-      // muestra agrandada o achicada, se recorta en proporción a su tamaño real (el borde y el
-      // píxel de al lado, que se mezcla con él al agrandar; como mínimo 1 píxel de pantalla).
-      function recortarBorde(im) {
-        if (!im) return;
-        const ajustar = () => {
-          if (!im.naturalWidth) return;
-          const x = (200 / im.naturalWidth).toFixed(3), y = (200 / im.naturalHeight).toFixed(3);
-          im.style.clipPath = `inset(max(1px, ${y}%) max(1px, ${x}%) round var(--radius))`;
-        };
-        im.addEventListener('load', ajustar);
-        if (im.complete) ajustar();
-      }
-
       document.querySelectorAll('[data-esp]').forEach((esp) => {
         const a = elegir(esp.dataset.esp);
         // Sin aviso vigente (vencido o todavía no empezó): el espacio no se muestra
@@ -66,7 +52,6 @@ import { avisos } from '../lib/news';
         esp.innerHTML = a.clic
           ? `<a class="esp-aviso" href="${a.clic}" target="_blank" rel="sponsored noopener">${img}</a>`
           : `<div class="esp-aviso">${img}</div>`;
-        recortarBorde(esp.querySelector('img'));
       });
       })();
     </script>
