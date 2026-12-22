@@ -49,8 +49,8 @@ import { avisos } from '../lib/news';
         if (a.tipo === 'codigo' && a.codigo) { codigo(esp, a.codigo); return; }
         const img = `<picture>${a.imgCel ? `<source media="(max-width: 599px)" srcset="${a.imgCel}">` : ''}<img src="${a.img}" alt="${a.alt.replace(/"/g, '&quot;')}" loading="lazy" decoding="async"></picture>`;
         esp.innerHTML = a.clic
-          ? `<a class="esp-aviso" href="${a.clic}" target="_blank" rel="sponsored noopener">${img}<span class="esp-marca">Publicidad</span></a>`
-          : `<div class="esp-aviso">${img}<span class="esp-marca">Publicidad</span></div>`;
+          ? `<a class="esp-aviso" href="${a.clic}" target="_blank" rel="sponsored noopener">${img}</a>`
+          : `<div class="esp-aviso">${img}</div>`;
       });
     </script>
   </>

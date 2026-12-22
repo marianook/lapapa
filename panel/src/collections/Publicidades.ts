@@ -6,7 +6,7 @@ export const LUGARES = [
   { value: 'banner', numero: 1, nombre: 'Banner de portada', donde: 'Ancho completo, arriba de todo: debajo del menú y antes de la primera nota. Solo en la portada.', medida: '1320×120' },
   { value: 'caja', numero: 2, nombre: 'Lateral arriba', donde: 'Columna derecha (portada, secciones y notas). Su lugar en la columna se elige en «Columna derecha».', medida: '300×250' },
   { value: 'vertical', numero: 3, nombre: 'Lateral vertical', donde: 'Columna derecha, alto. Si es el último bloque de la columna, queda fijo al bajar.', medida: '320×480 o 300×600' },
-  { value: 'feed', numero: 4, nombre: 'Entre las notas', donde: 'Mezclado con las notas: dos en la portada y dos en cada sección.', medida: '300×250 o 300×300' },
+  { value: 'feed', numero: 4, nombre: 'Entre las notas', donde: 'Mezclado con las notas: tres en la portada y dos en cada sección.', medida: '300×250 o 300×300' },
   { value: 'nota-arriba', numero: 5, nombre: 'Principio de la nota', donde: 'En cada nota, entre la foto principal y el comienzo del texto.', medida: '728×90 o 300×250' },
   { value: 'nota', numero: 6, nombre: 'Final de la nota', donde: 'Al terminar el texto de cada nota.', medida: '300×250 o 728×90' },
 ] as const
