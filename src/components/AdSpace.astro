@@ -8,17 +8,17 @@
  */
 interface Props {
   /** banner: ancho completo · caja: lateral 300×250 · vertical: lateral alto · feed: entre las notas · nota-arriba: principio de la nota · nota: final de la nota */
-  format?: 'banner' | 'caja' | 'vertical' | 'feed' | 'portada' | 'nota-arriba' | 'nota';
+  format?: 'banner' | 'caja' | 'vertical' | 'feed' | 'nota-arriba' | 'nota';
   class?: string;
 }
 import { hayAvisos, OCULTAR_LUGARES_VACIOS } from '../lib/news';
 const { format = 'banner', class: cls } = Astro.props;
 // Mismo número que en el mapa de publicidades del panel
-const NUM = { banner: 1, caja: 2, vertical: 3, feed: 4, 'nota-arriba': 5, nota: 6, portada: 7 } as const;
-const NOMBRE = { banner: 'Banner de portada', caja: 'Lateral arriba', vertical: 'Lateral vertical', feed: 'Entre las notas', portada: 'Entre las notas (solo portada)', 'nota-arriba': 'Principio de la nota', nota: 'Final de la nota' } as const;
+const NUM = { banner: 1, caja: 2, vertical: 3, feed: 4, 'nota-arriba': 5, nota: 6 } as const;
+const NOMBRE = { banner: 'Banner de portada', caja: 'Lateral arriba', vertical: 'Lateral vertical', feed: 'Entre las notas', 'nota-arriba': 'Principio de la nota', nota: 'Final de la nota' } as const;
 // Sin avisos para este lugar no se muestra nada (con ?lugares se marcan todos los lugares)
 const oculto = !hayAvisos(format);
-const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320×480 · 300×600', feed: '300×250 · 300×300', portada: '300×250 · 300×300', 'nota-arriba': '320×100 · 728×90', nota: '300×250 · 728×90' };
+const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320×480 · 300×600', feed: '300×250 · 300×300', 'nota-arriba': '320×100 · 728×90', nota: '300×250 · 728×90' };
 ---
 <div class:list={['esp', `esp--${format}`, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format} data-num={NUM[format]} data-nombre={NOMBRE[format]} data-ocultar-vacio={OCULTAR_LUGARES_VACIOS ? '' : undefined} hidden={oculto}>
   <slot>
@@ -41,15 +41,15 @@ const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320�
   .esp.is-lleno { display: block; align-content: start; min-height: 0; background: none; border: 0; padding: 0; }
   .esp :global(.esp-aviso) { position: relative; display: block; }
   .esp :global(.esp-aviso img) { display: block; width: 100%; height: auto; border-radius: var(--radius); }
-  .esp--caja.is-lleno, .esp--nota.is-lleno, .esp--vertical.is-lleno, .esp--feed.is-lleno, .esp--portada.is-lleno { text-align: center; }
+  .esp--caja.is-lleno, .esp--nota.is-lleno, .esp--vertical.is-lleno, .esp--feed.is-lleno { text-align: center; }
   /* Avisos de columna: no más anchos que su medida original */
-  .esp--vertical, .esp--feed, .esp--portada { width: 100%; max-width: 340px; margin-inline: auto; }
+  .esp--vertical, .esp--feed { width: 100%; max-width: 340px; margin-inline: auto; }
   .esp--banner { min-height: 100px; }
   .esp--caja { min-height: 250px; }
   .esp--nota { min-height: 250px; }
   .esp--nota-arriba { min-height: 100px; }
   .esp--vertical { min-height: 480px; }
-  .esp--feed, .esp--portada { min-height: 250px; }
+  .esp--feed { min-height: 250px; }
   @media (min-width: 768px) {
     .esp--banner { min-height: 110px; }
     .esp--nota { min-height: 120px; }
