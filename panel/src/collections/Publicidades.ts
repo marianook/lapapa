@@ -51,6 +51,8 @@ export const Publicidades: CollectionConfig = {
       options: UBICACIONES,
       admin: { description: 'El número es el del mapa de la lista de publicidades. Podés elegir más de un lugar.' },
     },
+    // Deja elegido el lugar cuando se llega desde «+ Agregar aviso acá» (no se guarda nada)
+    { name: 'lugarDesdeEnlace', type: 'ui', admin: { components: { Field: '/components/LugarDesdeEnlace#LugarDesdeEnlace' } } },
     {
       name: 'tipo',
       type: 'radio',

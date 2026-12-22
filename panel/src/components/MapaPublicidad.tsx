@@ -155,10 +155,10 @@ export async function MapaPublicidad({ payload, user }: ServerProps) {
                 </div>
                 {aca.length > 0 && <a href={lista(l.value)}>Ver en la lista</a>}
               </header>
-              {aca.length === 0 ? (
+              {aca.length === 0 && (
                 <p className="lp-mapa__vacio">Sin avisos. Mientras no haya ninguno, este lugar no aparece en el sitio.</p>
-              ) : (
-                <ul>
+              )}
+              <ul>
                   {aca.map((a) => {
                     const e = estado(a, ahora)
                     const img = typeof a.imagen === 'object' && a.imagen ? a.imagen.thumbnailURL || a.imagen.url : null
@@ -179,8 +179,16 @@ export async function MapaPublicidad({ payload, user }: ServerProps) {
                       </li>
                     )
                   })}
-                </ul>
-              )}
+                  <li>
+                    <a className="lp-mapa__agregar" href={`/admin/collections/publicidades/create?lugar=${l.value}`}>
+                      <span className="lp-mapa__mas" aria-hidden="true">+</span>
+                      <span className="lp-mapa__info">
+                        <strong>Agregar aviso acá</strong>
+                        <span className="lp-mapa__estado">Se abre con el lugar {l.numero} ya elegido</span>
+                      </span>
+                    </a>
+                  </li>
+              </ul>
             </section>
           )
         })}

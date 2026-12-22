@@ -25,6 +25,7 @@ import { HorizontalRuleFeatureClient as HorizontalRuleFeatureClient_e70f5e05f09f
 import { InlineToolbarFeatureClient as InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { VerEnSitio as VerEnSitio_dd047a58a995b2ffc219459e0e0d6d29 } from '../../../components/VerEnSitio'
 import { PublicarNota as PublicarNota_05091ead73048bfe3efd78644387b497 } from '../../../components/PublicarNota'
+import { LugarDesdeEnlace as LugarDesdeEnlace_9fad1808fb57eb6b61635af3cac9e993 } from '../../../components/LugarDesdeEnlace'
 import { MapaPublicidad as MapaPublicidad_5ae035ef514b59818c54e6ad9405be30 } from '../../../components/MapaPublicidad'
 import { BloqueColumna as BloqueColumna_be3c7e35bcb9e11667451be820597b55 } from '../../../components/BloqueColumna'
 import { PreviaColumna as PreviaColumna_be3c7e35bcb9e11667451be820597b55 } from '../../../components/BloqueColumna'
@@ -64,6 +65,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#InlineToolbarFeatureClient": InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/VerEnSitio#VerEnSitio": VerEnSitio_dd047a58a995b2ffc219459e0e0d6d29,
   "/components/PublicarNota#PublicarNota": PublicarNota_05091ead73048bfe3efd78644387b497,
+  "/components/LugarDesdeEnlace#LugarDesdeEnlace": LugarDesdeEnlace_9fad1808fb57eb6b61635af3cac9e993,
   "/components/MapaPublicidad#MapaPublicidad": MapaPublicidad_5ae035ef514b59818c54e6ad9405be30,
   "/components/BloqueColumna#BloqueColumna": BloqueColumna_be3c7e35bcb9e11667451be820597b55,
   "/components/BloqueColumna#PreviaColumna": PreviaColumna_be3c7e35bcb9e11667451be820597b55,

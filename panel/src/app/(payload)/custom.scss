@@ -168,6 +168,15 @@ html[data-theme='dark'] .lp-contador--largo { color: #f0b44c; }
 html[data-theme='dark'] .lp-mapa__estado.is-activo { color: #5fd08f; }
 html[data-theme='dark'] .lp-mapa__estado.is-programado { color: #f0b44c; }
 .lp-mapa__vacio { margin: 10px 0 0; font-size: 13px; color: var(--theme-elevation-500); }
+.lp-mapa__item li a.lp-mapa__agregar {
+  background: transparent; border: 2px dashed var(--theme-elevation-200); color: var(--lp-rojo);
+  &:hover { border-color: var(--lp-rojo); background: var(--lp-rojo-suave); }
+  strong { color: var(--lp-rojo); }
+}
+.lp-mapa__mas {
+  display: grid; place-items: center; flex: none; width: 72px; height: 52px; border-radius: 6px;
+  background: var(--lp-rojo-suave); color: var(--lp-rojo); font-size: 28px; font-weight: 700; line-height: 1;
+}
 
 // ---------- Columna derecha (vista previa) ----------
 .lp-col { margin-bottom: 24px; padding: 14px; border: 1px solid var(--theme-elevation-150); border-radius: 10px; background: var(--theme-elevation-50); }
