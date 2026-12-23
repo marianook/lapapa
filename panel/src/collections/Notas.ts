@@ -119,7 +119,7 @@ export const Notas: CollectionConfig = {
       admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' } },
     },
     { name: 'destacada', type: 'checkbox', label: 'Destacar en portada', admin: { position: 'sidebar' } },
-    { name: 'ultimoMomento', type: 'checkbox', label: 'Último momento', admin: { position: 'sidebar', description: 'Aparece en la cinta roja de arriba durante 2 horas desde la publicación. La última nota tildada se queda en la cinta hasta que se tilde otra (como máximo 24 horas).' } },
+    { name: 'ultimoMomento', type: 'checkbox', label: 'Último momento', admin: { position: 'sidebar', description: 'Aparece en la cinta roja de arriba y con la etiqueta «Último momento» en su tarjeta durante 2 horas desde la publicación. La última nota tildada se queda hasta que se tilde otra (como máximo 24 horas).' } },
     {
       name: 'autor',
       type: 'relationship',

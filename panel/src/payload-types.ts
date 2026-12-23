@@ -196,7 +196,7 @@ export interface Nota {
   fechaPublicacion?: string | null;
   destacada?: boolean | null;
   /**
-   * Aparece en la cinta roja de arriba durante 2 horas desde la publicación. La última nota tildada se queda en la cinta hasta que se tilde otra (como máximo 24 horas).
+   * Aparece en la cinta roja de arriba y con la etiqueta «Último momento» en su tarjeta durante 2 horas desde la publicación. La última nota tildada se queda hasta que se tilde otra (como máximo 24 horas).
    */
   ultimoMomento?: boolean | null;
   /**
