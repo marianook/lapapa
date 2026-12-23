@@ -7,6 +7,7 @@ import TrendingTopics from '../components/TrendingTopics.astro';
 import Footer from '../components/Footer.astro';
 import Avisos from '../components/Avisos.astro';
 import MarcarLugares from '../components/MarcarLugares.astro';
+import AdSpace from '../components/AdSpace.astro';
 import { site } from '../lib/site';
 
 interface Props {
@@ -66,9 +67,14 @@ const indexable = import.meta.env.PUBLIC_INDEXAR === 'true';
     <main id="main">
       <slot />
     </main>
+    <!-- Lugar 13: al final de todas las páginas, antes del pie (en el sitio anterior era el 8001) -->
+    <div class="container pie-aviso"><AdSpace format="pie" /></div>
+    <!-- Lugar 8: popup (en el sitio anterior era el 700). Se abre como ventana, una vez por día -->
+    <div class="container pie-popup"><AdSpace format="popup" /></div>
     <Footer />
-    <Avisos />
+    {/* Primero el modo «ver lugares», que tiene que estar marcado antes de llenar los avisos */}
     <MarcarLugares />
+    <Avisos />
 
     <script is:inline>
       // "Último momento" vence a las 2 horas aunque el sitio no se vuelva a armar:

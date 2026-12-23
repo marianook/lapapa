@@ -3,6 +3,7 @@ import { getMenu } from '../lib/news';
 import { site } from '../lib/site';
 import { todayLong } from '../lib/format';
 import Icon from './Icon.astro';
+import AdSpace from './AdSpace.astro';
 import HScroll from './HScroll.astro';
 import { dolaresIniciales, climaInicial } from '../lib/live';
 import { cuando, estadoClima, pesos } from '../lib/live-format';
@@ -73,6 +74,8 @@ const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
       <a href="#newsletter" class="btn hide-mobile">Suscribite</a>
     </div>
   </div>
+  <!-- Lugar 7: debajo del logo, solo en computadora (en el sitio anterior era el 850) -->
+  <div class="container cab-aviso"><AdSpace format="cabecera" soloPc /></div>
 </header>
 
 <nav class="navbar" aria-label="Secciones" data-navbar>
@@ -219,6 +222,8 @@ const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
 
   /* Cabecera con logo — base: celular */
   .masthead { background: var(--bg); }
+  .cab-aviso { display: none; }
+  @media (min-width: 1024px) { .cab-aviso { display: block; padding-bottom: 12px; } .cab-aviso:has(> [hidden]) { display: none; } }
   .masthead-in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-block: 8px; }
   .masthead-left { display: flex; gap: 2px; }
   .masthead-right { display: flex; gap: 2px; justify-content: flex-end; align-items: center; }

@@ -49,8 +49,15 @@ const jsonLd = {
 <Base jsonLd={jsonLd}>
   <h1 class="visually-hidden">{site.name}: noticias de Tucumán</h1>
 
-  <!-- Banner 1: arriba de todo, antes de la primera nota -->
+  <!-- Banner 1: arriba de todo, antes de la primera nota (en el sitio anterior era el 500) -->
   <div class="container"><AdSpace format="banner" class="sp-top" /></div>
+  <!-- Lugar 9: dos banners lado a lado (era el 921). El segundo no repite el del primero -->
+  <div class="container sp-doble">
+    <AdSpace format="doble" sinRepetir />
+    <AdSpace format="doble" sinRepetir />
+  </div>
+  <!-- Lugar 10: banner antes de las destacadas (era el 911). Con varios avisos, van pasando -->
+  <div class="container"><AdSpace format="destacadas-antes" class="sp-top" rotar /></div>
 
   <!-- Portada -->
   <section class="container section top">
@@ -77,6 +84,9 @@ const jsonLd = {
     </aside>
   </section>
 
+  <!-- Lugar 11: banner debajo de las destacadas (era el 501) -->
+  <div class="container"><AdSpace format="destacadas-despues" class="sp-top" /></div>
+
 
   {lead && (
     <section class="container section" aria-labelledby={`s-${lead.cat.slug}`}>
@@ -92,6 +102,9 @@ const jsonLd = {
 
   <!-- Clima y dólar: pausa entre las secciones -->
   <div class="container cd-wrap"><ClimaDolar /></div>
+
+  <!-- Lugar 12: banner antes de las secciones (era el 910) -->
+  <div class="container"><AdSpace format="secciones-antes" class="sp-top" /></div>
 
   <!-- Dos secciones con barra lateral -->
   <div class="container with-aside">
@@ -152,9 +165,15 @@ const jsonLd = {
     <section class="container section mas" aria-label="Noticias anteriores" data-mas data-antes={new Date(anteriores.at(-1)!.date).toISOString()}>
       <template data-mas-modelo><ArticleCard article={ARTICULO_MODELO} variant="horizontal" mobileRow /></template>
       <div class="mas-lista">
-        {grupos.map((g) => (
+        {grupos.map((g, gi) => (
           <div class="mas-grupo" hidden>
-            {g.map((a) => <ArticleCard article={a} variant="horizontal" mobileRow />)}
+            {g.map((a, i) => (
+              <>
+                <ArticleCard article={a} variant="horizontal" mobileRow />
+                {/* Lugar 14: un aviso cada 2 noticias, hasta 16 (eran el 10000001 al 10000016), sin repetir */}
+                {(i % 2 === 1) && (gi * 5 + (i - 1) / 2) < 16 && <AdSpace format="listado" sinRepetir class="mas-aviso" />}
+              </>
+            ))}
           </div>
         ))}
       </div>
@@ -207,7 +226,9 @@ const jsonLd = {
     let n = 0;
     if (grupo) {
       grupo.hidden = false;
-      n = grupo.children.length;
+      n = grupo.querySelectorAll(':scope > :not([data-esp])').length;
+      // Los avisos de esta tanda se llenan recién ahora que se ven
+      (window as unknown as { lpLlenarAvisos?: (r: Element) => void }).lpLlenarAvisos?.(grupo);
     } else {
       btn.disabled = true;
       btn.textContent = 'Cargando…';
@@ -243,6 +264,11 @@ const jsonLd = {
   .latest-all { margin-top: 18px; height: 46px; }
 
   :global(.sp-top) { margin-block: 8px; }
+  .sp-doble { display: grid; gap: 12px; margin-block: 8px; }
+  .sp-doble:not(:has(> :not([hidden]))) { display: none; }
+  @media (min-width: 768px) { .sp-doble { grid-template-columns: 1fr 1fr; } }
+  /* Avisos del listado: ocupan toda la fila, entre una fila de noticias y la siguiente */
+  .mas-grupo > :global(.mas-aviso) { grid-column: 1 / -1; border-top: 0; padding-top: 0; }
 
   /* «Ver más»: noticias anteriores al final de la portada */
   .mas { display: flex; flex-direction: column; align-items: center; gap: 24px; padding-top: 8px; }

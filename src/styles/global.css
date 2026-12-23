@@ -188,3 +188,7 @@ a:hover .headline-link, .headline-link:hover { background-size: 100% 2px; }
   @view-transition { navigation: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Lugares de publicidad al final de la página (13) y popup (8) */
+.pie-aviso { margin-block: 24px; }
+.pie-aviso:has(> [hidden]), .pie-popup:has(> [hidden]) { display: none; }

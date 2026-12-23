@@ -7,23 +7,50 @@
  * Cuando se conecte Google AdSense o los avisos propios, el código va en el <slot />.
  */
 interface Props {
-  /** banner: ancho completo · caja: lateral 300×250 · vertical: lateral alto · feed: entre las notas · nota-arriba: principio de la nota · nota: final de la nota */
-  format?: 'banner' | 'caja' | 'vertical' | 'feed' | 'nota-arriba' | 'nota';
+  /**
+   * banner: ancho completo · caja: lateral 300×250 · vertical: lateral alto · feed: entre las notas ·
+   * nota-arriba: principio de la nota · nota: final de la nota · y los lugares que venían del sitio
+   * anterior: cabecera (850) · popup (700) · doble (921) · destacadas-antes (911) ·
+   * destacadas-despues (501) · secciones-antes (910) · pie (8001) · listado (10000001 en adelante)
+   */
+  format?: Lugar;
   class?: string;
+  /** No repetir un aviso que ya salió en la página: si no hay otro, el espacio no se muestra */
+  sinRepetir?: boolean;
+  /** Si hay varios avisos, van pasando solos (como un slider) */
+  rotar?: boolean;
+  /** Solo en computadora: en el celular no se llena (ni se baja la imagen) */
+  soloPc?: boolean;
 }
 import { MARCAR_LUGARES, hayAvisos, OCULTAR_LUGARES_VACIOS } from '../lib/news';
-const { format = 'banner', class: cls } = Astro.props;
-// Mismo número que en el mapa de publicidades del panel
-const NUM = { banner: 1, caja: 2, vertical: 3, feed: 4, 'nota-arriba': 5, nota: 6 } as const;
-const NOMBRE = { banner: 'Banner de portada', caja: 'Lateral arriba', vertical: 'Lateral vertical', feed: 'Entre las notas', 'nota-arriba': 'Principio de la nota', nota: 'Final de la nota' } as const;
+type Lugar = 'banner' | 'caja' | 'vertical' | 'feed' | 'nota-arriba' | 'nota' | 'cabecera' | 'popup' | 'doble'
+  | 'destacadas-antes' | 'destacadas-despues' | 'secciones-antes' | 'pie' | 'listado';
+const { format = 'banner', class: cls, sinRepetir = false, rotar = false, soloPc = false } = Astro.props;
+// Mismo número, nombre y medida que en el mapa de publicidades del panel
+const LUGARES = {
+  banner: [1, 'Banner de portada', '1320×120'],
+  caja: [2, 'Lateral arriba', '300×250'],
+  vertical: [3, 'Lateral vertical', '320×480 · 300×600'],
+  feed: [4, 'Entre las notas', '300×250 · 300×300'],
+  'nota-arriba': [5, 'Principio de la nota', '728×90 · 300×250'],
+  nota: [6, 'Final de la nota', '300×250 · 728×90'],
+  cabecera: [7, 'Cabecera, debajo del logo', '728×90 · 970×90'],
+  popup: [8, 'Ventana emergente (popup)', '600×600 · 800×600'],
+  doble: [9, 'Dos banners lado a lado', '640×100 cada uno'],
+  'destacadas-antes': [10, 'Banner antes de las destacadas', '1320×120'],
+  'destacadas-despues': [11, 'Banner debajo de las destacadas', '1320×120'],
+  'secciones-antes': [12, 'Banner antes de las secciones', '1320×120'],
+  pie: [13, 'Final de la página', '1320×120 · 300×250'],
+  listado: [14, 'Debajo de las noticias del listado', '728×90 · 300×250'],
+} as const;
+const [num, nombre, medida] = LUGARES[format];
 // Sin avisos para este lugar no se muestra nada (con ?lugares se marcan todos los lugares)
 const oculto = !hayAvisos(format);
-const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320×480 · 300×600', feed: '300×250 · 300×300', 'nota-arriba': '320×100 · 728×90', nota: '300×250 · 728×90' };
 ---
-<div class:list={['esp', `esp--${format}`, { 'esp--previa': !OCULTAR_LUGARES_VACIOS || MARCAR_LUGARES }, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format} data-num={NUM[format]} data-nombre={NOMBRE[format]} data-ocultar-vacio={OCULTAR_LUGARES_VACIOS ? '' : undefined} hidden={oculto}>
+<div class:list={['esp', `esp--${format}`, { 'esp--previa': !OCULTAR_LUGARES_VACIOS || MARCAR_LUGARES }, cls]} role="complementary" aria-label="Espacio comercial" data-esp={format} data-num={num} data-nombre={nombre} data-ocultar-vacio={OCULTAR_LUGARES_VACIOS ? '' : undefined} data-sin-repetir={sinRepetir ? '' : undefined} data-rotar={rotar ? '' : undefined} data-solo-pc={soloPc ? '' : undefined} hidden={oculto}>
   <slot>
     <span class="esp-label">Publicidad</span>
-    <span class="esp-size">{sizes[format]}</span>
+    <span class="esp-size">{medida}</span>
   </slot>
 </div>
 
@@ -54,8 +81,16 @@ const sizes = { banner: '320×100 · 728×90', caja: '300×250', vertical: '320�
   /* Avisos de columna: no más anchos que su medida original */
   .esp--vertical, .esp--feed { width: 100%; max-width: 340px; margin-inline: auto; }
   .esp--banner { min-height: 100px; }
-  /* El banner de portada ocupa todo el ancho de la página (no solo su medida original, 970 px) */
-  .esp--banner.is-lleno { justify-items: stretch; }
+  /* Los banners anchos ocupan todo el ancho de la página (no solo su medida original, 970 px) */
+  .esp:is(.esp--banner, .esp--destacadas-antes, .esp--destacadas-despues, .esp--secciones-antes, .esp--pie, .esp--doble).is-lleno { justify-items: stretch; }
+  .esp:is(.esp--destacadas-antes, .esp--destacadas-despues, .esp--secciones-antes, .esp--pie) { min-height: 100px; }
+  .esp--doble { min-height: 90px; }
+  .esp--cabecera { min-height: 90px; width: 100%; max-width: 970px; margin-inline: auto; }
+  .esp--listado { min-height: 90px; width: 100%; max-width: 728px; margin-inline: auto; }
+  .esp:is(.esp--cabecera, .esp--listado).is-lleno { text-align: center; }
+  /* Lugares que se muestran de a uno con efecto de slider */
+  .esp[data-rotar] :global(.esp-aviso) { animation: esp-entra .5s ease; }
+  @keyframes esp-entra { from { opacity: 0; } }
   .esp--caja { min-height: 250px; }
   .esp--nota { min-height: 250px; }
   .esp--nota-arriba { min-height: 100px; }
