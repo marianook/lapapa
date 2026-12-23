@@ -231,18 +231,22 @@ export function getFeatured(): Article[] {
 
 /** "Último momento" vence solo: a las 2 horas de publicada la nota sale de la cinta y pierde la etiqueta. */
 export const VENCE_ULTIMO_MOMENTO = 2 * 60 * 60 * 1000;
-export const venceUltimoMomento = (a: Pick<Article, 'date'>) => +new Date(a.date) + VENCE_ULTIMO_MOMENTO;
-export const esUltimoMomento = (a: Pick<Article, 'breaking' | 'date'>) => Boolean(a.breaking) && venceUltimoMomento(a) > Date.now();
-
 /** La última nota tildada se queda en la cinta hasta que se tilde otra, con un tope de 24 horas. */
 export const VENCE_ULTIMA_DE_LA_CINTA = 24 * 60 * 60 * 1000;
+
+/** La nota tildada más reciente (la que se queda en la cinta hasta 24 horas). */
+const ultimaTildada = () => getAllArticles().find((a) => a.breaking)?.slug;
+/** Cuándo vence: la etiqueta de la tarjeta dura lo mismo que la nota en la cinta. */
+export const venceUltimoMomento = (a: Pick<Article, 'date' | 'slug'>) =>
+  +new Date(a.date) + (a.slug === ultimaTildada() ? VENCE_ULTIMA_DE_LA_CINTA : VENCE_ULTIMO_MOMENTO);
+export const esUltimoMomento = (a: Pick<Article, 'breaking' | 'date' | 'slug'>) => Boolean(a.breaking) && venceUltimoMomento(a) > Date.now();
 
 /** Notas de la cinta roja, cada una con el momento en que sale de la cinta. */
 export function getBreaking(): { article: Article; vence: number }[] {
   const tildadas = getAllArticles().filter((a) => a.breaking);
   const ahora = Date.now();
   return tildadas
-    .map((a, i) => ({ article: a, vence: i === 0 ? +new Date(a.date) + VENCE_ULTIMA_DE_LA_CINTA : venceUltimoMomento(a) }))
+    .map((a) => ({ article: a, vence: venceUltimoMomento(a) }))
     .filter((c) => c.vence > ahora);
 }
 
