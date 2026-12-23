@@ -19,11 +19,16 @@ import { avisos } from '../lib/news';
       const vigentes = lista.filter((a) => (!a.desde || +new Date(a.desde) <= ahora) && (!a.hasta || +new Date(a.hasta) > ahora));
       const usados = new Set();
 
-      function elegir(lugar) {
+      const lugares = document.documentElement.hasAttribute('data-lugares');
+
+      function opcionesDe(lugar) { return vigentes.filter((a) => a.ubicaciones.includes(lugar)); }
+
+      function elegir(lugar, sinRepetir) {
         // No repetir el mismo aviso en dos espacios de una misma página, si hay alternativas
-        let opciones = vigentes.filter((a) => a.ubicaciones.includes(lugar));
+        let opciones = opcionesDe(lugar);
         const sinUsar = opciones.filter((a) => !usados.has(a.id));
         if (sinUsar.length) opciones = sinUsar;
+        else if (sinRepetir) return undefined;
         const total = opciones.reduce((s, a) => s + a.peso, 0);
         let r = Math.random() * total;
         for (const a of opciones) { r -= a.peso; if (r <= 0) return a; }
@@ -41,19 +46,83 @@ import { avisos } from '../lib/news';
         });
       }
 
-      document.querySelectorAll('[data-esp]').forEach((esp) => {
-        const a = elegir(esp.dataset.esp);
-        // Sin aviso vigente (vencido o todavía no empezó): el espacio no se muestra
-        if (!a) { if (esp.hasAttribute('data-ocultar-vacio') && !document.documentElement.hasAttribute('data-lugares')) esp.hidden = true; return; }
-        usados.add(a.id);
-        esp.classList.add('is-lleno');
+      function mostrar(esp, a) {
         if (a.tipo === 'codigo' && a.codigo) { codigo(esp, a.codigo); return; }
         const img = `<picture>${a.imgCel ? `<source media="(max-width: 599px)" srcset="${a.imgCel}">` : ''}<img src="${a.img}" alt="${a.alt.replace(/"/g, '&quot;')}" decoding="async"></picture>`;
         esp.innerHTML = a.clic
           ? `<a class="esp-aviso" href="${a.clic}" target="_blank" rel="sponsored noopener">${img}</a>`
           : `<div class="esp-aviso">${img}</div>`;
-      });
+      }
+
+      // Lugar 8 (popup): se abre una sola vez por día a cada persona y se cierra fácil
+      function abrirPopup(esp) {
+        const CLAVE = 'lp-popup';
+        const hoy = new Date().toLocaleDateString('es-AR');
+        try { if (localStorage.getItem(CLAVE) === hoy) return; localStorage.setItem(CLAVE, hoy); } catch (e) {}
+        const fondo = document.createElement('div');
+        fondo.className = 'esp-popup';
+        fondo.setAttribute('role', 'dialog');
+        fondo.setAttribute('aria-modal', 'true');
+        fondo.setAttribute('aria-label', 'Publicidad');
+        fondo.innerHTML = '<div class="esp-popup__caja"><button type="button" class="esp-popup__cerrar" aria-label="Cerrar">×</button></div>';
+        const caja = fondo.firstChild;
+        caja.appendChild(esp);
+        esp.hidden = false;
+        const cerrar = () => { fondo.remove(); removeEventListener('keydown', tecla); };
+        const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
+        fondo.addEventListener('click', (e) => { if (e.target === fondo || e.target.closest('.esp-popup__cerrar')) cerrar(); });
+        addEventListener('keydown', tecla);
+        document.body.appendChild(fondo);
+        caja.querySelector('.esp-popup__cerrar').focus({ preventScroll: true });
+      }
+
+      function llenar(esp) {
+        if (esp.dataset.lleno) return;
+        if (esp.hasAttribute('data-solo-pc') && matchMedia('(max-width: 1023px)').matches && !lugares) return;
+        esp.dataset.lleno = '1';
+        const lugar = esp.dataset.esp;
+        const a = elegir(lugar, esp.hasAttribute('data-sin-repetir'));
+        // Sin aviso vigente (vencido, todavía no empezó, o ya salieron todos en la página): no se muestra
+        if (!a) { if ((esp.hasAttribute('data-ocultar-vacio') || esp.hasAttribute('data-sin-repetir')) && !lugares) esp.hidden = true; return; }
+        usados.add(a.id);
+        esp.classList.add('is-lleno');
+        mostrar(esp, a);
+        if (lugar === 'popup' && !lugares) { esp.hidden = true; abrirPopup(esp); }
+        // Lugares tipo slider: si hay varios avisos, van pasando cada 7 segundos
+        const todos = opcionesDe(lugar);
+        if (esp.hasAttribute('data-rotar') && todos.length > 1) {
+          let i = todos.indexOf(a);
+          setInterval(() => { if (!document.hidden) { i = (i + 1) % todos.length; mostrar(esp, todos[i]); } }, 7000);
+        }
+      }
+
+      // Los espacios que están dentro de algo oculto (las tandas de «Ver más») se llenan
+      // recién cuando se muestran: así no se bajan imágenes que nadie ve
+      function llenarEn(raiz) {
+        raiz.querySelectorAll('[data-esp]').forEach((esp) => { if (lugares || !esp.parentElement.closest('[hidden]')) llenar(esp); });
+      }
+      window.lpLlenarAvisos = llenarEn;
+      llenarEn(document);
       })();
     </script>
   </>
 )}
+
+<style is:global>
+  /* Lugar 8: el espacio del popup no ocupa lugar en la página (salvo al ver los lugares) */
+  html:not([data-lugares]) main ~ .esp--popup, html:not([data-lugares]) .pie-popup .esp--popup { display: none; }
+  .esp-popup {
+    position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px;
+    background: rgb(0 0 0 / .6); animation: esp-popup-entra .25s ease;
+  }
+  @keyframes esp-popup-entra { from { opacity: 0; } }
+  .esp-popup__caja { position: relative; width: min(600px, 100%); max-height: calc(100vh - 32px); }
+  .esp-popup__caja .esp--popup { display: block; }
+  .esp-popup__caja img { max-height: calc(100vh - 32px); width: 100%; object-fit: contain; }
+  .esp-popup__cerrar {
+    position: absolute; top: -14px; right: -14px; z-index: 1; width: 40px; height: 40px; border: 0; border-radius: 50%;
+    background: #fff; color: #141416; font: 700 26px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / .35);
+  }
+  .esp-popup__cerrar:hover { background: #e30613; color: #fff; }
+  @media (max-width: 680px) { .esp-popup__cerrar { top: 8px; right: 8px; } }
+</style>

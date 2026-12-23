@@ -349,10 +349,25 @@ export interface Publicidade {
   /**
    * El número es el del mapa de la lista de publicidades. Podés elegir más de un lugar.
    */
-  ubicaciones: ('banner' | 'caja' | 'vertical' | 'feed' | 'nota-arriba' | 'nota')[];
+  ubicaciones: (
+    | 'banner'
+    | 'caja'
+    | 'vertical'
+    | 'feed'
+    | 'nota-arriba'
+    | 'nota'
+    | 'cabecera'
+    | 'popup'
+    | 'doble'
+    | 'destacadas-antes'
+    | 'destacadas-despues'
+    | 'secciones-antes'
+    | 'pie'
+    | 'listado'
+  )[];
   tipo?: ('imagen' | 'codigo') | null;
   /**
-   * Banner: 1456×180 · Lateral arriba: 600×500 · Lateral vertical: 640×960 · Entre las notas: 600×500 o 600×600 · En nota: 1456×180 (el doble de la medida del espacio, para que se vea nítida)
+   * Conviene el doble de la medida del lugar (está en el mapa), para que se vea nítida. Ej.: banners anchos 1456×180 · Lateral arriba 600×500 · Lateral vertical 640×960 · Entre las notas 600×500 · Popup 1200×1200
    */
   imagen?: (number | null) | Media;
   /**
