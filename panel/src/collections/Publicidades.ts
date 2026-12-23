@@ -9,6 +9,15 @@ export const LUGARES = [
   { value: 'feed', numero: 4, nombre: 'Entre las notas', donde: 'Mezclado con las notas: tres en la portada y dos en cada sección.', medida: '300×250 o 300×300' },
   { value: 'nota-arriba', numero: 5, nombre: 'Principio de la nota', donde: 'En cada nota, entre la foto principal y el comienzo del texto.', medida: '728×90 o 300×250' },
   { value: 'nota', numero: 6, nombre: 'Final de la nota', donde: 'Al terminar el texto de cada nota.', medida: '300×250 o 728×90' },
+  // Lugares que tenía el sitio anterior (entre paréntesis, su número de entonces)
+  { value: 'cabecera', numero: 7, nombre: 'Cabecera, debajo del logo (era el 850)', donde: 'Arriba de todo, debajo del logo, en todas las páginas. Solo en computadora.', medida: '728×90 o 970×90' },
+  { value: 'popup', numero: 8, nombre: 'Ventana emergente / popup (era el 700)', donde: 'Se abre sobre la página, una sola vez por día a cada persona, y se cierra con la X o tocando afuera.', medida: '600×600 o 800×600' },
+  { value: 'doble', numero: 9, nombre: 'Dos banners lado a lado (era el 921)', donde: 'Portada, debajo del banner 1: dos espacios, uno al lado del otro. Cargá un aviso para cada lado (no se repite el mismo en los dos).', medida: '640×100 cada uno' },
+  { value: 'destacadas-antes', numero: 10, nombre: 'Banner antes de las destacadas (era el 911)', donde: 'Portada, justo antes de las notas destacadas. Si cargás varios avisos, van pasando solos cada 7 segundos (como un slider).', medida: '1320×120' },
+  { value: 'destacadas-despues', numero: 11, nombre: 'Banner debajo de las destacadas (era el 501)', donde: 'Portada, después de las notas destacadas y «Lo último».', medida: '1320×120' },
+  { value: 'secciones-antes', numero: 12, nombre: 'Banner antes de las secciones (era el 910)', donde: 'Portada, después del clima y el dólar, antes de los bloques de secciones.', medida: '1320×120' },
+  { value: 'pie', numero: 13, nombre: 'Final de la página (era el 8001)', donde: 'Al final de todas las páginas, justo antes del pie (QR, sellos, etc.).', medida: '1320×120 o 300×250' },
+  { value: 'listado', numero: 14, nombre: 'Debajo de las noticias del listado (eran el 10000001 al 10000016)', donde: 'Portada, en «Ver más»: un aviso cada 2 noticias, hasta 16. Cada aviso sale una vez: con 3 avisos cargados se ven 3 espacios.', medida: '728×90 o 300×250' },
 ] as const
 
 export const UBICACIONES = LUGARES.map((l) => ({ label: `${l.numero} · ${l.nombre} (${l.medida})`, value: l.value }))
@@ -68,7 +77,7 @@ export const Publicidades: CollectionConfig = {
       type: 'row',
       admin: { condition: (_, s) => s?.tipo !== 'codigo' },
       fields: [
-        { name: 'imagen', type: 'upload', relationTo: 'media', label: 'Imagen para computadora', admin: { width: '50%', description: 'Banner: 1456×180 · Lateral arriba: 600×500 · Lateral vertical: 640×960 · Entre las notas: 600×500 o 600×600 · En nota: 1456×180 (el doble de la medida del espacio, para que se vea nítida)' } },
+        { name: 'imagen', type: 'upload', relationTo: 'media', label: 'Imagen para computadora', admin: { width: '50%', description: 'Conviene el doble de la medida del lugar (está en el mapa), para que se vea nítida. Ej.: banners anchos 1456×180 · Lateral arriba 600×500 · Lateral vertical 640×960 · Entre las notas 600×500 · Popup 1200×1200' } },
         { name: 'imagenCelular', type: 'upload', relationTo: 'media', label: 'Imagen para celular (opcional)', admin: { width: '50%', description: 'Banner: 640×200. En los demás espacios no hace falta. Si falta, se usa la de computadora.' } },
       ],
     },

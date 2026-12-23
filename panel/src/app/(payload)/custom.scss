@@ -141,6 +141,12 @@ html[data-theme='dark'] .lp-contador--largo { color: #f0b44c; }
 }
 .lp-mapa__lugar--ancho { min-height: 34px; grid-auto-flow: column; gap: 8px; }
 .lp-mapa__lugar--alto { min-height: 96px; }
+.lp-mapa__doble { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.lp-mapa__listado { margin-top: 8px; }
+// El popup no ocupa un lugar fijo: se dibuja flotando arriba de la página
+.lp-mapa__pagina { position: relative; }
+.lp-mapa__lugar--flota.is-vacio { background: var(--theme-elevation-0); }
+.lp-mapa__lugar--flota { position: absolute; top: 30px; right: 10px; z-index: 1; min-width: 96px; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
 
 .lp-mapa__detalle { display: grid; gap: 12px; margin-bottom: 32px; }
 .lp-mapa__item {

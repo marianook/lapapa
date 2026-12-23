@@ -102,9 +102,18 @@ export async function MapaPublicidad({ payload, user }: ServerProps) {
       <div className="lp-mapa__paginas">
         <figure className="lp-mapa__pagina">
           <figcaption>Portada</figcaption>
+          <Lugar v="popup" cuantos={cuantos} className="lp-mapa__lugar--flota" />
           <div className="lp-mapa__barra" />
+          <Lugar v="cabecera" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
           <Lugar v="banner" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
+          <div className="lp-mapa__doble">
+            <Lugar v="doble" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
+            <Lugar v="doble" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
+          </div>
+          <Lugar v="destacadas-antes" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
           <div className="lp-mapa__destacada" />
+          <Lugar v="destacadas-despues" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
+          <Lugar v="secciones-antes" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
           <div className="lp-mapa__cuerpo">
             <div className="lp-mapa__grilla">
               <Nota /><Nota /><Lugar v="feed" cuantos={cuantos} />
@@ -112,11 +121,17 @@ export async function MapaPublicidad({ payload, user }: ServerProps) {
             </div>
             <Lateral bloques={bloques} cuantos={cuantos} />
           </div>
+          <div className="lp-mapa__filas lp-mapa__listado">
+            <Nota /><Nota />
+            <Lugar v="listado" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
+          </div>
+          <Lugar v="pie" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
         </figure>
 
         <figure className="lp-mapa__pagina">
           <figcaption>Sección</figcaption>
           <div className="lp-mapa__barra" />
+          <Lugar v="cabecera" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
           <div className="lp-mapa__cuerpo">
             <div className="lp-mapa__filas">
               <Nota /><Nota /><Nota />
@@ -125,11 +140,13 @@ export async function MapaPublicidad({ payload, user }: ServerProps) {
             </div>
             <Lateral bloques={bloques} cuantos={cuantos} />
           </div>
+          <Lugar v="pie" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
         </figure>
 
         <figure className="lp-mapa__pagina">
           <figcaption>Nota</figcaption>
           <div className="lp-mapa__barra" />
+          <Lugar v="cabecera" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
           <div className="lp-mapa__cuerpo">
             <div className="lp-mapa__texto">
               <i className="lp-mapa__foto" />
@@ -139,6 +156,7 @@ export async function MapaPublicidad({ payload, user }: ServerProps) {
             </div>
             <Lateral bloques={bloques} cuantos={cuantos} />
           </div>
+          <Lugar v="pie" cuantos={cuantos} className="lp-mapa__lugar--ancho" />
         </figure>
       </div>
 
