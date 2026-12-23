@@ -139,8 +139,13 @@ async function anteriores(env: Env, url: URL): Promise<Response> {
   const antes = url.searchParams.get('antes') ?? '';
   if (!/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(antes)) return json({ resultados: [] });
   const cuantas = Math.max(1, Math.min(30, Number(url.searchParams.get('cuantas')) || 10));
-  const { results } = await env.ARCHIVO.prepare(`SELECT ${COLUMNAS} FROM notas WHERE fecha < ? ORDER BY fecha DESC LIMIT ?`)
-    .bind(antes, cuantas).all<FilaNota>();
+  // Con ?seccion=, solo las notas de esa sección (para el «Ver más» de cada sección)
+  const pedida = url.searchParams.get('seccion');
+  const seccion = pedida && normalizar(pedida) === pedida ? pedida : null;
+  const { results } = await (seccion
+    ? env.ARCHIVO.prepare(`SELECT ${COLUMNAS} FROM notas WHERE seccion = ? AND fecha < ? ORDER BY fecha DESC LIMIT ?`).bind(seccion, antes, cuantas)
+    : env.ARCHIVO.prepare(`SELECT ${COLUMNAS} FROM notas WHERE fecha < ? ORDER BY fecha DESC LIMIT ?`).bind(antes, cuantas)
+  ).all<FilaNota>();
   return json({ resultados: results.map(resumen) }, 60 * MINUTO);
 }
 

@@ -6,6 +6,7 @@ import OpinionCard from '../../components/OpinionCard.astro';
 import Lateral from '../../components/Lateral.astro';
 import Newsletter from '../../components/Newsletter.astro';
 import { getCategories, getByCategory } from '../../lib/news';
+import { ARTICULO_MODELO } from '../../lib/modelo';
 
 export function getStaticPaths() {
   return getCategories().map((category) => ({ params: { slug: category.slug }, props: { category } }));
@@ -16,6 +17,8 @@ const [lead, ...rest] = list;
 const secondary = rest.slice(0, 2);
 const others = rest.slice(2);
 const isOpinion = category.slug === 'opinion';
+// «Ver más» sigue con las notas viejas de esta sección, desde la más vieja de la página (o desde hoy si no hay)
+const antes = new Date(list.at(-1)?.date ?? Date.now()).toISOString();
 ---
 <Base title={category.name} description={category.description} current={category.slug}>
   <header class="cat-head">
@@ -26,7 +29,7 @@ const isOpinion = category.slug === 'opinion';
     </div>
   </header>
 
-  {list.length === 0 ? (
+  {list.length === 0 && isOpinion ? (
     <p class="container section empty">Todavía no hay notas en esta sección.</p>
   ) : isOpinion ? (
     <section class="opinion-list section">
@@ -34,26 +37,31 @@ const isOpinion = category.slug === 'opinion';
     </section>
   ) : (
     <>
-      <section class="container section lead-grid">
-        <ArticleCard article={lead} variant="hero" eager showCategory={false} headingLevel={2} />
-        <div class="lead-side">
-          {secondary.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
-        </div>
-      </section>
+      {lead && (
+        <section class="container section lead-grid">
+          <ArticleCard article={lead} variant="hero" eager showCategory={false} headingLevel={2} />
+          <div class="lead-side">
+            {secondary.map((a) => <ArticleCard article={a} showCategory={false} mobileRow />)}
+          </div>
+        </section>
+      )}
 
       <div class="container with-aside">
         <section aria-label={`Más noticias de ${category.name}`}>
           <h2 class="list-title">Todas las noticias</h2>
-          <div class="list">
-            {others.length ? others.map((a, i) => (
+          <div class="list" data-sec-lista>
+            {others.map((a, i) => (
               <>
                 <ArticleCard article={a} variant="horizontal" showCategory={false} showExcerpt />
                 {(i === 2 || i === 9) && <AdSpace format="feed" />}
               </>
-            ))
-              : <p class="empty">No hay más notas por ahora.</p>}
+            ))}
           </div>
-          {/* Paginación: se activa cuando se conecte el CMS */}
+          <div class="sec-mas" data-sec-mas data-seccion={category.slug} data-antes={antes}>
+            <template data-sec-modelo><ArticleCard article={ARTICULO_MODELO} variant="horizontal" showCategory={false} showExcerpt /></template>
+            <p class="visually-hidden" aria-live="polite" data-sec-aviso></p>
+            <button type="button" class="sec-btn" data-sec-btn>Ver más</button>
+          </div>
         </section>
         <aside><Lateral /></aside>
       </div>
@@ -62,6 +70,51 @@ const isOpinion = category.slug === 'opinion';
 
   <div class="container section"><Newsletter /></div>
 </Base>
+
+<script>
+  import { completarTarjeta, type NotaResumen } from '../../lib/modelo';
+
+  // «Ver más»: trae de a 10 las notas anteriores de esta sección, del archivo de notas viejas
+  const caja = document.querySelector<HTMLElement>('[data-sec-mas]');
+  const lista = document.querySelector<HTMLElement>('[data-sec-lista]');
+  const btn = caja?.querySelector<HTMLButtonElement>('[data-sec-btn]');
+  const modelo = caja?.querySelector<HTMLTemplateElement>('[data-sec-modelo]')?.innerHTML ?? '';
+  const aviso = caja?.querySelector<HTMLElement>('[data-sec-aviso]');
+  const vistas = new Set([...document.querySelectorAll<HTMLAnchorElement>('main a[href^="/nota/"]')].map((a) => a.pathname.split('/')[2]));
+  let antes = caja?.dataset.antes ?? '';
+
+  async function traer(): Promise<number> {
+    try {
+      const r = await fetch(`/api/anteriores?seccion=${encodeURIComponent(caja!.dataset.seccion!)}&antes=${encodeURIComponent(antes)}&cuantas=12`);
+      if (!r.ok) return 0;
+      const { resultados } = (await r.json()) as { resultados: NotaResumen[] };
+      if (resultados.length) antes = resultados.at(-1)!.fecha;
+      const nuevas = resultados.filter((n) => !vistas.has(String(n.id))).slice(0, 10);
+      if (!nuevas.length) return resultados.length ? traer() : 0;
+      nuevas.forEach((n) => vistas.add(String(n.id)));
+      const t = document.createElement('template');
+      t.innerHTML = nuevas.map((n) => completarTarjeta(modelo, n)).join('');
+      lista!.append(t.content);
+      return nuevas.length;
+    } catch {
+      return 0;
+    }
+  }
+
+  async function verMas() {
+    btn!.disabled = true;
+    btn!.textContent = 'Cargando…';
+    const n = await traer();
+    btn!.disabled = false;
+    btn!.textContent = 'Ver más';
+    if (!n) btn!.hidden = true;
+    if (aviso) aviso.textContent = n ? `Se cargaron ${n} noticias más.` : 'No hay más noticias.';
+  }
+
+  btn?.addEventListener('click', verMas);
+  // Si la sección tiene pocas notas nuevas, la lista se completa sola con las anteriores
+  if (btn && lista && lista.querySelectorAll(':scope > :not([data-esp])').length < 10) verMas();
+</script>
 
 <style>
   /* ===== Base: celular ===== */
@@ -77,6 +130,15 @@ const isOpinion = category.slug === 'opinion';
   .list-title { font-size: 1.05rem; font-weight: 800; text-transform: uppercase; padding-bottom: 12px; border-bottom: 2px solid var(--accent); margin-bottom: 4px; }
   .list > :global(*) { padding-block: 18px; border-bottom: 1px solid var(--border); }
   .empty { color: var(--text-soft); padding-block: 24px; }
+  .sec-mas { display: flex; justify-content: center; padding-top: 24px; }
+  .sec-btn {
+    min-width: 200px; height: 48px; padding: 0 32px; border: 1px solid var(--border); border-radius: 4px; cursor: pointer;
+    background: var(--bg-soft); color: var(--text); font: inherit; font-size: .9rem; font-weight: 800;
+    letter-spacing: .08em; text-transform: uppercase; transition: background .15s, color .15s;
+  }
+  .sec-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sec-btn[hidden] { display: none; }
+  .sec-btn:disabled { opacity: .6; cursor: progress; }
 
   .opinion-list { background: var(--ink); }
   .cols-3 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
