@@ -55,6 +55,33 @@ const resumen = (f: FilaNota): NotaResumen => ({
 const COLUMNAS = 'id, slug, titulo, bajada, seccion, fecha, foto';
 
 /** Guarda en la caché de Cloudflare las respuestas que no cambian seguido. */
+// ---------- mapa del sitio (para Google) ----------
+
+const SITIO = 'https://www.lapapa.com.ar';
+const NOTAS_POR_MAPA = 10000;
+const xml = (cuerpo: string) =>
+  new Response(`<?xml version="1.0" encoding="UTF-8"?>\n${cuerpo}`, {
+    headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' },
+  });
+const escXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** /sitemap.xml: índice con la parte del sitio y las partes del archivo de notas viejas. */
+async function mapaIndice(env: Env): Promise<Response> {
+  const fila = await env.ARCHIVO.prepare('SELECT COUNT(*) AS n FROM notas').first<{ n: number }>();
+  const partes = Math.ceil((fila?.n ?? 0) / NOTAS_POR_MAPA);
+  const mapas = ['/sitemap-sitio.xml', ...Array.from({ length: partes }, (_, i) => `/sitemap-archivo-${i + 1}.xml`)];
+  return xml(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${mapas.map((m) => `<sitemap><loc>${SITIO}${m}</loc></sitemap>`).join('')}</sitemapindex>`);
+}
+
+/** /sitemap-archivo-N.xml: de a 10.000 notas del archivo, de la más vieja a la más nueva. */
+async function mapaArchivo(env: Env, parte: number): Promise<Response> {
+  const { results } = await env.ARCHIVO.prepare('SELECT id, slug, fecha FROM notas ORDER BY id LIMIT ? OFFSET ?')
+    .bind(NOTAS_POR_MAPA, (parte - 1) * NOTAS_POR_MAPA).all<{ id: number; slug: string; fecha: string }>();
+  if (!results.length) return new Response('No encontrado', { status: 404 });
+  const urls = results.map((n) => `<url><loc>${SITIO}/nota/${n.id}/${escXml(n.slug)}</loc><lastmod>${escXml(n.fecha)}</lastmod></url>`);
+  return xml(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
+}
+
 async function conCache(req: Request, ctx: Ctx, hacer: () => Promise<Response>): Promise<Response> {
   const cache = (caches as unknown as { default: Cache }).default;
   const guardada = await cache.match(req);
@@ -226,6 +253,9 @@ export default {
       if (ruta === '/api/buscar') return await conCache(req, ctx, () => buscar(env, url));
       if (ruta === '/api/anteriores') return await conCache(req, ctx, () => anteriores(env, url));
       if (ruta === '/api/archivo') return await estado(env);
+      if (ruta === '/sitemap.xml') return await conCache(req, ctx, () => mapaIndice(env));
+      const mapa = /^\/sitemap-archivo-(\d{1,3})\.xml$/.exec(ruta);
+      if (mapa) return await conCache(req, ctx, () => mapaArchivo(env, Number(mapa[1])));
       const aviso = /^\/(i|ir)\/([\w-]+)$/.exec(ruta);
       if (aviso) return aviso[1] === 'i' ? await conCache(req, ctx, () => imagenAviso(aviso[2])) : await clicAviso(aviso[2]);
       const vieja = direccionVieja(url);

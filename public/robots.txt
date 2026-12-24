@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /revision
+
+Sitemap: https://www.lapapa.com.ar/sitemap.xml
