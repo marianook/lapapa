@@ -24,5 +24,10 @@ export const Media: CollectionConfig = {
   ],
   upload: {
     mimeTypes: ['image/*'],
+    // «Pegar URL» de una foto de otro sitio (por ejemplo, prensa del gobierno): el navegador no
+    // puede bajarla directo (esos sitios no lo permiten), así que la baja el panel. La lista
+    // acepta cualquier dirección http(s): un ítem con hostname vacío coincide con todos.
+    // Solo lo puede usar un usuario con sesión iniciada y permiso para subir fotos.
+    pasteURL: { allowList: [{ hostname: '', protocol: 'https' }, { hostname: '', protocol: 'http' }] },
   },
 }
