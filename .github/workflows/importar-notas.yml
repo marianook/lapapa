@@ -4,10 +4,10 @@
 # Importación autorizada por el cliente.
 name: Importar notas
 
+# Desde el cambio de dominio (24/12/2026) lapapa.com.ar es el sitio nuevo y las
+# notas se cargan en el panel: no corre sola.
 on:
-  schedule:
-    - cron: '7,37 * * * *' # cada 30 minutos
-  workflow_dispatch: {}      # también se puede correr a mano desde GitHub → Actions
+  workflow_dispatch: {}      # se puede correr a mano desde GitHub → Actions
 
 permissions:
   contents: write

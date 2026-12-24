@@ -9,9 +9,9 @@
 #   CLOUDFLARE_ACCOUNT_ID  ID de la cuenta de Cloudflare
 name: Archivo de notas
 
+# Desde el cambio de dominio (24/12/2026) lapapa.com.ar es el sitio nuevo: ya no
+# hay nada que copiar, así que no corre sola. Se puede correr a mano.
 on:
-  schedule:
-    - cron: '23 * * * *' # cada hora
   workflow_dispatch:
     inputs:
       minutos:

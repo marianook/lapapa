@@ -24,8 +24,9 @@ const fullTitle = title ? `${title} | ${site.name}` : `${site.name} — ${site.t
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const ogImage = new URL(image, site.url).href;
 // Hasta el lanzamiento el sitio no se indexa (evita contenido duplicado con lapapa.com.ar).
-// Para lanzar: en Vercel, variable PUBLIC_INDEXAR=true.
-const indexable = import.meta.env.PUBLIC_INDEXAR === 'true';
+// El sitio ya está en lapapa.com.ar: Google lo indexa (el enlace canónico apunta a www.lapapa.com.ar).
+// Para volver a ocultarlo, variable PUBLIC_INDEXAR=false al armar el sitio.
+const indexable = import.meta.env.PUBLIC_INDEXAR !== 'false';
 ---
 <!doctype html>
 <html lang="es-AR">
