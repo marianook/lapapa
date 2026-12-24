@@ -220,6 +220,9 @@ export default {
       const n = /^\/nota\/(\d+)(?:\/([^/]+))?$/.exec(ruta);
       if (n) return await conCache(req, ctx, () => nota(env, url, Number(n[1]), n[2]));
       if (ruta.startsWith('/archivo/fotos/')) return await conCache(req, ctx, () => foto(env, ruta.slice('/archivo/'.length)));
+      // Fotos con la dirección del servidor viejo (lapapa.com.ar/12-2026/foto.jpg): desde el cambio de
+      // dominio esa dirección es este sitio, así que salen de la copia del archivo (fotos/12-2026/foto.jpg)
+      if (/^\/\d{2}-\d{4}\/[^/]+$/.test(ruta)) return await conCache(req, ctx, () => foto(env, 'fotos' + ruta));
       if (ruta === '/api/buscar') return await conCache(req, ctx, () => buscar(env, url));
       if (ruta === '/api/anteriores') return await conCache(req, ctx, () => anteriores(env, url));
       if (ruta === '/api/archivo') return await estado(env);
