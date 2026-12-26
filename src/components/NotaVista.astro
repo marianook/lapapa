@@ -16,7 +16,7 @@ import Icon from './Icon.astro';
 import type { Article, Category } from '../lib/types';
 import { getAuthor, topicSlug } from '../lib/news';
 import { formatDateTime, formatDateTimeShort, initials, readingTime } from '../lib/format';
-import { site } from '../lib/site';
+import { site, fotoParaCompartir } from '../lib/site';
 
 interface Props {
   article: Article;
@@ -47,7 +47,7 @@ const jsonLd = {
   ...(article.image?.src ? { image: [new URL(article.image.src, site.url).href] } : {}),
 };
 ---
-<Base title={article.title} description={article.excerpt} image={article.image?.src || undefined} type="article" current={cat.slug} showTicker={false} jsonLd={jsonLd}>
+<Base title={article.title} description={article.excerpt} image={article.image?.src ? fotoParaCompartir(article.image.src) : undefined} type="article" current={cat.slug} showTicker={false} jsonLd={jsonLd}>
   <div class="progress" aria-hidden="true"><span data-progress></span></div>
 
   <article class="container note" data-article>
