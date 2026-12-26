@@ -19,7 +19,7 @@ interface Props {
   showTicker?: boolean;
   jsonLd?: Record<string, unknown>;
 }
-const { title, description = site.description, image = '/brand/lapapa-main.svg', type = 'website', current, showTicker = true, jsonLd } = Astro.props;
+const { title, description = site.description, image = '/brand/lapapa-compartir.png', type = 'website', current, showTicker = true, jsonLd } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name} — ${site.tagline}`;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const ogImage = new URL(image, site.url).href;

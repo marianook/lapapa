@@ -40,6 +40,11 @@ export async function renderNota(
   // Foto principal (si la nota no tiene, se saca)
   const f = bloque(h, 'foto');
   h = f.antes + (n.foto ? cambiar(f.dentro, 'ZZFOTOZZ', esc(n.foto)) : '') + f.despues;
+  // Foto para compartir (WhatsApp, Facebook, X) y para Google: la de la nota, o el logo si no tiene
+  const fotoCompartir = esc(new URL(n.foto ?? '/brand/lapapa-compartir.png', 'https://www.lapapa.com.ar').href
+    .replace('https://lapapa-noticias.lapapa-noticias.workers.dev/', 'https://www.lapapa.com.ar/'));
+  h = cambiar(h, 'https://www.lapapa.com.ar/ZZFOTOZZ', fotoCompartir);
+  h = cambiar(h, 'ZZFOTOZZ', fotoCompartir);
 
   // Temas: se repite el modelo de cada tema y lleva al buscador
   const t = bloque(h, 'temas');

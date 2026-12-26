@@ -42,11 +42,12 @@ const jsonLd = {
   articleSection: cat.name,
   keywords: article.tags.join(', '),
   author: { '@type': 'Person', name: author.name },
-  publisher: { '@type': 'NewsMediaOrganization', name: site.name, logo: { '@type': 'ImageObject', url: `${site.url}/brand/lapapa-main.svg` } },
+  publisher: { '@type': 'NewsMediaOrganization', name: site.name, logo: { '@type': 'ImageObject', url: `${site.url}/brand/lapapa-compartir.png` } },
   mainEntityOfPage: url,
+  ...(article.image?.src ? { image: [new URL(article.image.src, site.url).href] } : {}),
 };
 ---
-<Base title={article.title} description={article.excerpt} type="article" current={cat.slug} showTicker={false} jsonLd={jsonLd}>
+<Base title={article.title} description={article.excerpt} image={article.image?.src || undefined} type="article" current={cat.slug} showTicker={false} jsonLd={jsonLd}>
   <div class="progress" aria-hidden="true"><span data-progress></span></div>
 
   <article class="container note" data-article>
