@@ -21,7 +21,8 @@ interface Props {
 }
 const { title, description = site.description, image = '/brand/lapapa-compartir.png', type = 'website', current, showTicker = true, jsonLd } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name} — ${site.tagline}`;
-const canonical = new URL(Astro.url.pathname, site.url).href;
+// Sin barra final: el sitio redirige /nota/x/ a /nota/x, y WhatsApp/Facebook/Google no siguen una dirección que redirige.
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/+$/, '$1'), site.url).href;
 const ogImage = new URL(image, site.url).href;
 // Hasta el lanzamiento el sitio no se indexa (evita contenido duplicado con lapapa.com.ar).
 // El sitio ya está en lapapa.com.ar: Google lo indexa (el enlace canónico apunta a www.lapapa.com.ar).
