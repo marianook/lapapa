@@ -229,7 +229,7 @@ export const BLOQUES_INSERTAR: Block[] = [
             min: 200,
             admin: {
               width: '50%',
-              description: 'Si el contenido está hecho para un ancho fijo (ej.: 765), ponelo y en el celular se achica sin cortarse. Si lo dejás vacío, ocupa el ancho de la nota.',
+              description: 'Dejalo vacío: la mayoría se adapta solo al celular. Completalo solo si en el celular se ve cortado de costado (ej.: 765) y se va a achicar entero.',
             },
           },
           {
@@ -238,7 +238,7 @@ export const BLOQUES_INSERTAR: Block[] = [
             label: 'Alto',
             min: 100,
             defaultValue: 600,
-            admin: { width: '50%', description: 'En píxeles. Si se ve cortado abajo, subilo.' },
+            admin: { width: '50%', description: 'En píxeles. Muchos contenidos lo ajustan solos; si se ve cortado abajo, subilo.' },
           },
         ],
       },
