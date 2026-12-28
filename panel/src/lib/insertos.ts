@@ -94,6 +94,24 @@ export function mapaSrc(s: string): string | null {
   return `https://www.google.com/maps?q=${encodeURIComponent(t)}&output=embed`
 }
 
+/**
+ * Contenido interactivo de otro sitio (gráficos, mapas interactivos, encuestas...).
+ * Acepta el enlace o el código "insertar" (<iframe ...>): del código se toman la
+ * dirección y, si las trae, las medidas. Solo direcciones https.
+ */
+export function interactivo(s: string): { src: string; ancho?: number; alto?: number } | null {
+  const t = limpiar(s)
+  const codigo = /<iframe/i.test(t)
+  const src = codigo ? t.match(/\ssrc=["']([^"']+)["']/i)?.[1] : t
+  const u = src ? parseUrl(src.replace(/&amp;/g, '&')) : null
+  if (!u || u.protocol !== 'https:') return null
+  const medida = (n: string) => {
+    const v = codigo ? Number(t.match(new RegExp(`\\s${n}=["']?(\\d+)`, 'i'))?.[1]) : NaN
+    return v > 0 ? v : undefined
+  }
+  return { src: u.toString(), ancho: medida('width'), alto: medida('height') }
+}
+
 /* ---------- Validaciones con mensajes claros ---------- */
 
 const validar = (prueba: (s: string) => unknown, mensaje: string) => (v: unknown) =>
@@ -186,6 +204,47 @@ export const BLOQUES_INSERTAR: Block[] = [
       campoPie,
     ],
   },
+  {
+    slug: 'interactivo',
+    labels: { singular: 'Contenido interactivo', plural: 'Contenidos interactivos' },
+    fields: [
+      {
+        name: 'url',
+        type: 'textarea',
+        label: 'Enlace o código para insertar',
+        required: true,
+        admin: {
+          description:
+            'Para gráficos, mapas interactivos, encuestas y otros contenidos de otro sitio. Pegá el enlace o el código «Insertar» (<iframe…>) que da el sitio. Tiene que empezar con https.',
+        },
+        validate: validar(interactivo, 'No reconozco ese enlace. Tiene que empezar con https://, o ser un código <iframe>.'),
+      },
+      {
+        type: 'row',
+        fields: [
+          {
+            name: 'ancho',
+            type: 'number',
+            label: 'Ancho original (opcional)',
+            min: 200,
+            admin: {
+              width: '50%',
+              description: 'Si el contenido está hecho para un ancho fijo (ej.: 765), ponelo y en el celular se achica sin cortarse. Si lo dejás vacío, ocupa el ancho de la nota.',
+            },
+          },
+          {
+            name: 'alto',
+            type: 'number',
+            label: 'Alto',
+            min: 100,
+            defaultValue: 600,
+            admin: { width: '50%', description: 'En píxeles. Si se ve cortado abajo, subilo.' },
+          },
+        ],
+      },
+      campoPie,
+    ],
+  },
 ]
 
 /* ---------- Conversión a HTML ---------- */
@@ -236,6 +295,19 @@ export const CONVERSORES_INSERTAR: Record<string, Conv> = {
     const src = mapaSrc(node.fields.url ?? '')
     if (!src) return ''
     return `<figure class="insert insert--mapa">${marco(src, 'Mapa')}${pie(node.fields.pie)}</figure>`
+  },
+  interactivo: ({ node }) => {
+    const e = interactivo(node.fields.url ?? '')
+    if (!e) return ''
+    const ancho = Number(node.fields.ancho) || e.ancho
+    const alto = Number(node.fields.alto) || e.alto || 600
+    // Sin permiso para cambiar la página del lector (sandbox sin allow-top-navigation)
+    const extra = `sandbox="allow-scripts allow-same-origin allow-popups allow-forms" allow="fullscreen"`
+    if (!ancho) {
+      return `<figure class="insert insert--interactivo">${marco(e.src, 'Contenido interactivo', `height="${alto}" ${extra}`)}${pie(node.fields.pie)}</figure>`
+    }
+    // Hecho para un ancho fijo: se dibuja a ese tamaño y se achica (el sitio calcula la escala)
+    return `<figure class="insert insert--interactivo insert--fijo" style="--ancho:${ancho};--alto:${alto}"><div class="interactivo-marco">${marco(e.src, 'Contenido interactivo', `width="${ancho}" height="${alto}" ${extra}`)}</div>${pie(node.fields.pie)}</figure>`
   },
   destacado: ({ node }) => {
     const texto = limpiar(node.fields.texto)
