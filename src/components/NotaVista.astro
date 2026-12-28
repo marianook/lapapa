@@ -218,6 +218,10 @@ const jsonLd = {
   .prose :global(.archivo-abrir) { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .8em; font-weight: 700; }
   .prose :global(.insert--foto figcaption) { font-style: normal; }
   .prose :global(.insert figcaption) { font-size: .82em; color: var(--text-soft); margin-top: .5em; }
+  .prose :global(.insert--interactivo iframe) { border-radius: 0; background: transparent; }
+  /* Interactivo hecho para un ancho fijo: se dibuja a su tamaño y se achica para entrar (sin cortarse) */
+  .prose :global(.insert--fijo .interactivo-marco) { position: relative; width: 100%; max-width: calc(var(--ancho) * 1px); margin-inline: auto; aspect-ratio: var(--ancho) / var(--alto); overflow: hidden; }
+  .prose :global(.insert--fijo iframe) { position: absolute; top: 0; left: 0; width: calc(var(--ancho) * 1px); height: calc(var(--alto) * 1px); transform-origin: 0 0; transform: scale(var(--escala, 1)); }
   .prose :global(.insert--destacado) { background: var(--bg-soft); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; padding: 1em 1.25em; }
   .prose :global(.insert--destacado h3) { margin: 0 0 .4em; font-size: 1.05em; }
   .prose :global(.insert--destacado p:last-child) { margin-bottom: 0; }
@@ -317,6 +321,17 @@ const jsonLd = {
 </style>
 
 <script>
+  // Interactivos de ancho fijo: escala = ancho disponible / ancho original
+  const marcos = document.querySelectorAll<HTMLElement>('.insert--fijo .interactivo-marco');
+  if (marcos.length) {
+    const ajustar = (m: HTMLElement) => {
+      const ancho = Number(getComputedStyle(m.parentElement!).getPropertyValue('--ancho')) || m.clientWidth;
+      m.style.setProperty('--escala', String(Math.min(1, m.clientWidth / ancho)));
+    };
+    const obs = new ResizeObserver((es) => es.forEach((e) => ajustar(e.target as HTMLElement)));
+    marcos.forEach((m) => { ajustar(m); obs.observe(m); });
+  }
+
   // Barra de progreso de lectura
   const bar = document.querySelector<HTMLElement>('[data-progress]');
   const prose = document.querySelector<HTMLElement>('[data-prose]');
