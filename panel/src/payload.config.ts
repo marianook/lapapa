@@ -76,7 +76,19 @@ export default buildConfig({
     // Sin Gravatar: no se envían los mails del equipo a un servicio externo
     avatar: 'default',
   },
-  i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
+  i18n: {
+    supportedLanguages: { es },
+    fallbackLanguage: 'es',
+    translations: {
+      es: {
+        error: {
+          // Pasa sobre todo al pegar una URL y tocar Guardar sin tocar antes «Añadir archivo»
+          noFilesUploaded:
+            'Falta la foto. Si pegaste una dirección (URL), tocá «Añadir archivo» y esperá a que aparezca la foto antes de Guardar.',
+        },
+      },
+    },
+  },
   collections: [Notas, Secciones, Media, Archivos, Publicidades, Users],
   globals: [Portada, Columna],
   editor: lexicalEditor(),

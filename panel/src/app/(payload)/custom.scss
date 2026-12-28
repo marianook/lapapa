@@ -48,6 +48,7 @@ html[data-theme='dark'] .lp-contador--largo { color: #f0b44c; }
   &:hover { border-color: var(--lp-rojo); color: var(--lp-rojo); }
 }
 .lp-ver__btn--sitio { background: var(--lp-rojo-suave); border-color: transparent; color: var(--lp-rojo); }
+.lp-ver__btn--x { background: #000; border-color: #000; color: #fff; &:hover { background: #222; color: #fff; } }
 .lp-ver__nota { margin: 0; font-size: 12.5px; color: var(--theme-elevation-500); }
 
 // ---------- Inicio ----------
