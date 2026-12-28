@@ -100,7 +100,7 @@ async function noEncontrada(env: Env, origen: string): Promise<Response> {
 
 async function nota(env: Env, url: URL, id: number, slug: string | undefined): Promise<Response> {
   const fila = await env.ARCHIVO.prepare(`SELECT ${COLUMNAS}, cuerpo, etiquetas FROM notas WHERE id = ?`).bind(id).first<FilaNota>();
-  if (!fila) return noEncontrada(env, url.origin);
+  if (!fila) return id >= PRIMERA_DEL_PANEL ? notaRecienPublicada(env, url, id, slug) : noEncontrada(env, url.origin);
   // Misma nota con otro título en la dirección (o sin título): a la dirección correcta
   if (slug !== fila.slug) return Response.redirect(`${url.origin}/nota/${id}/${fila.slug}`, 301);
 
@@ -116,6 +116,55 @@ async function nota(env: Env, url: URL, id: number, slug: string | undefined): P
   const html = await renderNota(env, url.origin, completa, relacionadas.map(resumen));
   return new Response(html, {
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${60 * MINUTO}` },
+  });
+}
+
+// ---------- notas recién publicadas en el panel ----------
+// El sitio tarda unos minutos en rearmarse después de publicar. Mientras tanto, la nota
+// se arma acá con los datos del panel, así el link ya funciona (y WhatsApp/X muestran la foto)
+// desde el primer momento. Cuando el sitio termina de rearmarse, se usa la página normal.
+
+const PRIMERA_DEL_PANEL = 50000;
+const PANEL = 'https://lapapa-panel.lapapa-noticias.workers.dev';
+
+interface NotaDelPanel {
+  numero: number; slug: string; titulo: string; bajada?: string | null; cuerpoHtml?: string | null;
+  fechaPublicacion?: string | null; createdAt: string; temas?: string[] | null;
+  seccion?: { slug?: string; nombre?: string } | number | null;
+  foto?: { url?: string | null; sizes?: { grande?: { url?: string | null } } } | number | null;
+}
+
+async function notaRecienPublicada(env: Env, url: URL, id: number, slug: string | undefined): Promise<Response> {
+  const q = `where[numero][equals]=${id}&where[_status][equals]=published&depth=1&limit=1`;
+  const r = await fetch(`${PANEL}/api/notas?${q}`, { signal: AbortSignal.timeout(10000) }).catch(() => null);
+  const n = r?.ok ? ((await r.json()) as { docs?: NotaDelPanel[] }).docs?.[0] : undefined;
+  const fecha = n ? n.fechaPublicacion ?? n.createdAt : '';
+  if (!n || +new Date(fecha) > Date.now()) return noEncontrada(env, url.origin);
+  if (slug !== n.slug) return Response.redirect(`${url.origin}/nota/${id}/${n.slug}`, 302);
+
+  const sec = typeof n.seccion === 'object' && n.seccion ? n.seccion : null;
+  const seccion = sec?.slug ? normalizar(sec.slug) : 'actualidad';
+  const foto = typeof n.foto === 'object' && n.foto ? n.foto.sizes?.grande?.url ?? n.foto.url : null;
+  const conPanel = (u: string) => (u.startsWith('/') ? PANEL + u : u);
+  const completa: NotaCompleta = {
+    id: n.numero,
+    ruta: `${n.numero}/${n.slug}`,
+    titulo: n.titulo,
+    bajada: n.bajada ?? '',
+    seccion,
+    seccionNombre: sec?.nombre ?? nombreDeSeccion(seccion),
+    fecha,
+    foto: foto ? conPanel(foto) : null,
+    cuerpo: (n.cuerpoHtml ?? '').replace(/(src|href)="\/api\//g, `$1="${PANEL}/api/`),
+    temas: n.temas ?? [],
+  };
+  const { results: relacionadas } = await env.ARCHIVO.prepare(
+    `SELECT ${COLUMNAS} FROM notas WHERE seccion = ? AND foto IS NOT NULL ORDER BY fecha DESC LIMIT 3`,
+  ).bind(seccion).all<FilaNota>();
+  const html = await renderNota(env, url.origin, completa, relacionadas.map(resumen));
+  // Poco tiempo en caché: si la corrigen en el panel, el cambio se ve enseguida
+  return new Response(html, {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${2 * MINUTO}` },
   });
 }
 

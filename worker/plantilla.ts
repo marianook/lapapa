@@ -42,7 +42,8 @@ export async function renderNota(
   h = f.antes + (n.foto ? cambiar(f.dentro, 'ZZFOTOZZ', esc(n.foto)) : '') + f.despues;
   // Foto para compartir (WhatsApp, Facebook, X) y para Google: la de la nota, o el logo si no tiene
   const fotoCompartir = esc(new URL(n.foto ?? '/brand/lapapa-compartir.png', 'https://www.lapapa.com.ar').href
-    .replace('https://lapapa-noticias.lapapa-noticias.workers.dev/', 'https://www.lapapa.com.ar/'));
+    .replace('https://lapapa-noticias.lapapa-noticias.workers.dev/', 'https://www.lapapa.com.ar/')
+    .replace('https://lapapa-panel.lapapa-noticias.workers.dev/', 'https://panel.lapapa.com.ar/'));
   h = cambiar(h, 'https://www.lapapa.com.ar/ZZFOTOZZ', fotoCompartir);
   h = cambiar(h, 'ZZFOTOZZ', fotoCompartir);
 
