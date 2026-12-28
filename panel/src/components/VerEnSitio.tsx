@@ -28,7 +28,7 @@ export function VerEnSitio() {
           <a className="lp-ver__btn lp-ver__btn--x" href={enX} target="_blank" rel="noopener">
             Compartir en X
           </a>
-          <p className="lp-ver__nota">Antes de compartir, esperá unos 3 minutos después de publicar: es lo que tarda la nota en aparecer en el sitio (y así X muestra la foto).</p>
+          <p className="lp-ver__nota">El enlace funciona apenas se publica, aunque la nota tarde unos minutos en aparecer en la portada.</p>
         </>
       ) : (
         <p className="lp-ver__nota">Cuando la publiques, acá aparecen el enlace a la nota en el sitio y el botón para compartirla en X.</p>
