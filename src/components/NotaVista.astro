@@ -321,6 +321,15 @@ const jsonLd = {
 </style>
 
 <script>
+  // Interactivos que avisan su alto (postMessage con { height }): el marco se ajusta solo
+  addEventListener('message', (e) => {
+    const alto = Number((e.data as { height?: unknown } | null)?.height);
+    if (!(alto > 50 && alto < 6000)) return;
+    document.querySelectorAll<HTMLIFrameElement>('.insert--interactivo:not(.insert--fijo) iframe').forEach((f) => {
+      if (f.contentWindow === e.source) f.style.height = `${Math.ceil(alto)}px`;
+    });
+  });
+
   // Interactivos de ancho fijo: escala = ancho disponible / ancho original
   const marcos = document.querySelectorAll<HTMLElement>('.insert--fijo .interactivo-marco');
   if (marcos.length) {
