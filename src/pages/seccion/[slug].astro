@@ -4,7 +4,7 @@ import AdSpace from '../../components/AdSpace.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import OpinionCard from '../../components/OpinionCard.astro';
 import Lateral from '../../components/Lateral.astro';
-import Newsletter from '../../components/Newsletter.astro';
+import BannerContacto from '../../components/BannerContacto.astro';
 import { getCategories, getByCategory } from '../../lib/news';
 import { ARTICULO_MODELO } from '../../lib/modelo';
 
@@ -68,7 +68,7 @@ const antes = new Date(list.at(-1)?.date ?? Date.now()).toISOString();
     </>
   )}
 
-  <div class="container section"><Newsletter /></div>
+  <div class="container section"><BannerContacto /></div>
 </Base>
 
 <script>

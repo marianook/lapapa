@@ -13,6 +13,7 @@ export function GET() {
   const urls = [
     url('/'),
     url('/dolar-hoy'),
+    url('/contacto'),
     ...getCategories().map((c) => url(`/seccion/${c.slug}`)),
     ...getTopics().map((t) => url(`/tema/${t.slug}`)),
     ...getAllArticles().map((a) => url(`/nota/${a.slug}`, a.date)),

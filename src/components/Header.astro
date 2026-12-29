@@ -71,7 +71,7 @@ const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
       <button class="icon-btn show-mobile" type="button" data-search-open aria-label="Buscar">
         <Icon name="search" />
       </button>
-      <a href="#newsletter" class="btn hide-mobile">Suscribite</a>
+      <a href="/contacto" class="btn hide-mobile">Contacto</a>
     </div>
   </div>
   <!-- Lugar 7: debajo del logo, solo en computadora (en el sitio anterior era el 850) -->
@@ -143,7 +143,7 @@ const ultimaFx = dolaresIniciales.map((d) => d.fecha).sort().pop() ?? '';
         <li><a href={`/seccion/${c.slug}`} aria-current={current === c.slug ? 'page' : undefined}>{c.name} <Icon name="chevron" size={18} /></a></li>
       ))}
     </ul>
-    <a href="#newsletter" class="btn drawer-cta" data-drawer-close>Recibí las noticias en tu mail</a>
+    <a href="/contacto" class="btn drawer-cta">Contacto</a>
     <ul class="drawer-social">
       {site.social.map((s) => (
         <li><a href={s.url} aria-label={s.name} target="_blank" rel="noopener"><Icon name={s.icon} size={20} /></a></li>

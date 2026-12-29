@@ -282,7 +282,7 @@ function direccionVieja(url: URL): string | null {
   const p = url.pathname.toLowerCase();
   if (p === '/principal.php' || p === '/index.php') return '/';
   if (p === '/archivo.php') return '/buscar';
-  if (p === '/contacto.php') return '/#contacto';
+  if (p === '/contacto.php') return '/contacto';
   const seccion = /^\/noticias\/\d+\/([^/]+)/.exec(p);
   if (seccion) return `/seccion/${normalizar(seccion[1])}`;
   return null;

@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import MostRead from '../../components/MostRead.astro';
-import Newsletter from '../../components/Newsletter.astro';
+import BannerContacto from '../../components/BannerContacto.astro';
 import { getTopics, getByTopic, getRelatedTopics, getCategory } from '../../lib/news';
 import { site } from '../../lib/site';
 
@@ -62,7 +62,7 @@ const jsonLd = {
     </aside>
   </div>
 
-  <div class="container section"><Newsletter /></div>
+  <div class="container section"><BannerContacto /></div>
 </Base>
 
 <style>

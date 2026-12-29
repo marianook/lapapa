@@ -1,0 +1,81 @@
+---
+/** Contacto: solo informativo (sin formulario). WhatsApp de la redacción y redes de La Papa. */
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../lib/site';
+
+type Canal = { icono: 'whatsapp' | 'facebook' | 'instagram' | 'x'; red: string; usuario: string; texto: string; boton: string; url: string; color: string };
+
+const usuario = (url: string) => '@' + new URL(url).pathname.split('/').filter(Boolean)[0];
+const red = (nombre: string) => site.social.find((s) => s.name === nombre)!.url;
+const numero = new URL(site.whatsapp).searchParams.get('phone') ?? '';
+const numeroLindo = numero.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3');
+
+const canales: Canal[] = [
+  { icono: 'whatsapp', red: 'WhatsApp', usuario: numeroLindo, texto: 'Mandanos tu noticia, fotos, videos o denuncias. También para consultas de publicidad.', boton: 'Escribinos', url: site.whatsapp, color: '#25d366' },
+  { icono: 'instagram', red: 'Instagram', usuario: usuario(red('Instagram')), texto: 'Las noticias del día, historias y reels.', boton: 'Seguinos', url: red('Instagram'), color: '#e1306c' },
+  { icono: 'facebook', red: 'Facebook', usuario: usuario(red('Facebook')), texto: 'Todas las notas y transmisiones en vivo.', boton: 'Seguinos', url: red('Facebook'), color: '#1877f2' },
+  { icono: 'x', red: 'X (Twitter)', usuario: usuario(red('X')), texto: 'Lo último, al instante.', boton: 'Seguinos', url: red('X'), color: '#000000' },
+];
+---
+<Base title="Contacto" description="Contactá a La Papa Noticias por WhatsApp o seguinos en Instagram, Facebook y X.">
+  <header class="ct-head">
+    <div class="container">
+      <p class="kicker">La Papa Noticias</p>
+      <h1>Contacto</h1>
+      <p class="ct-desc">¿Tenés una noticia, una foto o una denuncia? Escribinos por WhatsApp o seguinos en nuestras redes.</p>
+    </div>
+  </header>
+
+  <div class="container ct-cuerpo">
+    <ul class="ct-grid">
+      {canales.map((c) => (
+        <li class:list={{ 'ct-principal': c.icono === 'whatsapp' }}>
+          <a class:list={['ct-card', { 'ct-card--principal': c.icono === 'whatsapp' }]} href={c.url} target="_blank" rel="noopener" style={`--red-color:${c.color}`}>
+            <span class="ct-icono" aria-hidden="true"><Icon name={c.icono} size={26} /></span>
+            <span class="ct-texto">
+              <span class="ct-red">{c.red}</span>
+              <strong class="ct-usuario">{c.usuario}</strong>
+              <span class="ct-detalle">{c.texto}</span>
+            </span>
+            <span class="ct-boton">{c.boton} ↗</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="ct-lugar">{site.city}, Tucumán</p>
+  </div>
+</Base>
+
+<style>
+  .ct-head { background: var(--bg-soft); border-bottom: 1px solid var(--border); padding-block: 28px; }
+  .ct-head h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -.035em; text-transform: uppercase; line-height: 1; margin: 6px 0 10px; }
+  .ct-desc { color: var(--text-soft); max-width: 640px; }
+  .ct-cuerpo { padding-block: 32px 16px; }
+  .ct-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  .ct-card {
+    display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; gap: 14px 16px; align-items: start; height: 100%;
+    padding: 20px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--border);
+    color: inherit; text-decoration: none; transition: border-color .15s, transform .15s, box-shadow .15s;
+  }
+  .ct-card:hover { border-color: var(--red-color); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .ct-icono { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--red-color); color: #fff; }
+  .ct-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ct-red { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
+  .ct-usuario { font-size: 1.2rem; font-weight: 800; overflow-wrap: anywhere; }
+  .ct-detalle { color: var(--text-soft); font-size: .92rem; margin-top: 4px; }
+  .ct-boton { grid-column: 1 / -1; justify-self: start; padding: 9px 18px; border-radius: 999px; background: var(--red-color); color: #fff; font-weight: 700; font-size: .9rem; }
+  :global([data-theme='dark']) .ct-card[style*='#000000'] .ct-icono,
+  :global([data-theme='dark']) .ct-card[style*='#000000'] .ct-boton { background: #fff; color: #000; }
+  .ct-card--principal { background: color-mix(in srgb, var(--red-color) 8%, var(--surface)); border-color: color-mix(in srgb, var(--red-color) 40%, var(--border)); }
+  .ct-lugar { margin-top: 24px; color: var(--text-faint); font-size: .9rem; }
+  @media (min-width: 700px) {
+    .ct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ct-principal { grid-column: 1 / -1; }
+    .ct-card--principal { grid-template-columns: auto 1fr auto; grid-template-rows: auto; align-items: center; }
+    .ct-card--principal .ct-boton { grid-column: auto; justify-self: end; }
+  }
+  @media (min-width: 1000px) {
+    .ct-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>
