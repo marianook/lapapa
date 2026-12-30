@@ -11,7 +11,7 @@
 function direccionLocal(href: string): string | null {
   try {
     const u = new URL(href, location.href);
-    const m = /^\/api\/archivos\/file\/([^/]+\.pdf)$/i.exec(u.pathname);
+    const m = /^\/(?:api\/archivos\/file|documentos)\/([^/]+\.pdf)$/i.exec(u.pathname);
     return m ? `/documentos/${m[1]}` : null;
   } catch {
     return null;

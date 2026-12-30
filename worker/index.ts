@@ -155,7 +155,7 @@ async function notaRecienPublicada(env: Env, url: URL, id: number, slug: string 
     seccionNombre: sec?.nombre ?? nombreDeSeccion(seccion),
     fecha,
     foto: foto ? conPanel(foto) : null,
-    cuerpo: (n.cuerpoHtml ?? '').replace(/(src|href)="\/api\//g, `$1="${PANEL}/api/`),
+    cuerpo: (n.cuerpoHtml ?? '').replace(/href="\/api\/archivos\/file\//g, 'href="/documentos/').replace(/(src|href)="\/api\//g, `$1="${PANEL}/api/`),
     temas: n.temas ?? [],
   };
   const { results: relacionadas } = await env.ARCHIVO.prepare(
@@ -278,17 +278,19 @@ async function clicAviso(codigo: string): Promise<Response> {
 
 // ---------- documentos (PDF de las notas) ----------
 
-/** PDF subido al panel, servido desde el sitio para que el visor de la nota lo pueda leer. */
+/** Archivo subido al panel (PDF, Word...), servido con la dirección del sitio; el visor de la nota lee los PDF de acá. */
 async function documento(nombre: string): Promise<Response> {
-  if (!/^[^/]+\.pdf$/i.test(nombre)) return new Response('No encontrado', { status: 404 });
+  if (!/^[^/]+\.[a-z0-9]{2,5}$/i.test(nombre)) return new Response('No encontrado', { status: 404 });
   const res = await fetch(`${PANEL}/api/archivos/file/${encodeURIComponent(decodeURIComponent(nombre))}`, { signal: AbortSignal.timeout(20000) }).catch(() => null);
   if (!res?.ok) return new Response('No encontrado', { status: 404 });
+  const esPdf = /\.pdf$/i.test(nombre);
+  const largo = res.headers.get('content-length');
   return new Response(res.body, {
     headers: {
-      'content-type': 'application/pdf',
-      'content-disposition': 'inline',
+      'content-type': esPdf ? 'application/pdf' : res.headers.get('content-type') ?? 'application/octet-stream',
+      'content-disposition': esPdf ? 'inline' : 'attachment',
       'cache-control': 'public, max-age=3600',
-      ...(res.headers.get('content-length') ? { 'content-length': res.headers.get('content-length')! } : {}),
+      ...(largo ? { 'content-length': largo } : {}),
     },
   });
 }

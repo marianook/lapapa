@@ -67,7 +67,7 @@ function fromPanel(n: PanelNota): Article {
       ? { src: absoluta(foto.sizes?.grande?.url ?? foto.sizes?.tarjeta?.url ?? foto.url), alt: foto.alt || n.titulo, caption: n.epigrafe || undefined, credit: foto.credito || undefined }
       : { alt: n.titulo, caption: n.epigrafe || undefined },
     // Las fotos del texto vienen con dirección del panel (/api/media/...): se completan.
-    body: n.cuerpoHtml ? [n.cuerpoHtml.replace(/(src|href)="\/api\//g, `$1="${PANEL_URL}/api/`)] : [],
+    body: n.cuerpoHtml ? [n.cuerpoHtml.replace(/href="\/api\/archivos\/file\//g, 'href="/documentos/').replace(/(src|href)="\/api\//g, `$1="${PANEL_URL}/api/`)] : [],
     tags: n.temas ?? [],
     featured: Boolean(n.destacada),
     breaking: Boolean(n.ultimoMomento),
