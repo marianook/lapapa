@@ -216,6 +216,12 @@ const jsonLd = {
   .prose :global(.archivo-texto strong) { font-size: .95em; overflow-wrap: anywhere; }
   .prose :global(.archivo-texto small) { font-size: .78em; color: var(--text-soft); }
   .prose :global(.archivo-abrir) { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .8em; font-weight: 700; }
+  .prose :global(.insert--pdf) { margin: 1.6em 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-soft); }
+  .prose :global(.insert--pdf .insert--archivo) { margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
+  .prose :global(.pdf-paginas) { max-height: min(80vh, 900px); overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: #525659; overscroll-behavior: contain; }
+  .prose :global(.pdf-paginas canvas) { display: block; width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  .prose :global(.pdf-estado) { margin: 0; padding: 40px 0; text-align: center; color: #fff; font-size: .9em; }
+  .prose :global(.insert--pdf figcaption) { padding: 8px 14px; font-size: .78em; color: var(--text-soft); }
   .prose :global(.insert--foto figcaption) { font-style: normal; }
   .prose :global(.insert figcaption) { font-size: .82em; color: var(--text-soft); margin-top: .5em; }
   .prose :global(.insert--interactivo iframe) { border-radius: 0; background: transparent; }
@@ -321,6 +327,9 @@ const jsonLd = {
 </style>
 
 <script>
+  import { iniciarVisoresPdf } from '../lib/visor-pdf';
+  iniciarVisoresPdf();
+
   // Interactivos que avisan su alto (postMessage con { height }): el marco se ajusta solo
   addEventListener('message', (e) => {
     const alto = Number((e.data as { height?: unknown } | null)?.height);

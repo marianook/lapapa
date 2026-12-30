@@ -276,6 +276,23 @@ async function clicAviso(codigo: string): Promise<Response> {
   return new Response(null, { status: 302, headers: { location: destino, 'cache-control': 'no-store' } });
 }
 
+// ---------- documentos (PDF de las notas) ----------
+
+/** PDF subido al panel, servido desde el sitio para que el visor de la nota lo pueda leer. */
+async function documento(nombre: string): Promise<Response> {
+  if (!/^[^/]+\.pdf$/i.test(nombre)) return new Response('No encontrado', { status: 404 });
+  const res = await fetch(`${PANEL}/api/archivos/file/${encodeURIComponent(decodeURIComponent(nombre))}`, { signal: AbortSignal.timeout(20000) }).catch(() => null);
+  if (!res?.ok) return new Response('No encontrado', { status: 404 });
+  return new Response(res.body, {
+    headers: {
+      'content-type': 'application/pdf',
+      'content-disposition': 'inline',
+      'cache-control': 'public, max-age=3600',
+      ...(res.headers.get('content-length') ? { 'content-length': res.headers.get('content-length')! } : {}),
+    },
+  });
+}
+
 // ---------- direcciones viejas de lapapa.com.ar ----------
 
 function direccionVieja(url: URL): string | null {
@@ -295,6 +312,7 @@ export default {
     try {
       const n = /^\/nota\/(\d+)(?:\/([^/]+))?$/.exec(ruta);
       if (n) return await conCache(req, ctx, () => nota(env, url, Number(n[1]), n[2]));
+      if (ruta.startsWith('/documentos/')) return await conCache(req, ctx, () => documento(ruta.slice('/documentos/'.length)));
       if (ruta.startsWith('/archivo/fotos/')) return await conCache(req, ctx, () => foto(env, ruta.slice('/archivo/'.length)));
       // Fotos con la dirección del servidor viejo (lapapa.com.ar/12-2026/foto.jpg): desde el cambio de
       // dominio esa dirección es este sitio, así que salen de la copia del archivo (fotos/12-2026/foto.jpg)
